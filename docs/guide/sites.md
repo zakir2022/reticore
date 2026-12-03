@@ -49,3 +49,13 @@ and warns if it ends up closer than 1.3 A to the framework. Add your own with
 (`unpaired_electron_options("Fe", 2) == [4, 2, 0]`).
 {func}`~reticore.spin.state_unpaired_options` shifts them by one for radical
 adsorbates so the parity matches the model's total electron count.
+
+## Exact symmetry reduction
+
+{mod}`reticore.symmetry` (needs `pip install "reticore[symmetry]"`) turns the
+spglib operations of a cell into atom permutations.
+{func}`~reticore.symmetry.reduce` groups any candidates defined by atom sets
+(sites, vacancy pairs, substitutions) into orbits, with one representative
+and its multiplicity each. Relax idealised frameworks with
+{func}`reticore.calc.relax_symmetric` first: a plain rattled relaxation leaves
+a P1 cell, and every orbit then splits.

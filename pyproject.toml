@@ -33,8 +33,9 @@ dependencies = [
 plot = ["matplotlib>=3.7"]
 mace = ["mace-torch"]
 pymatgen = ["pymatgen>=2024.1"]
+symmetry = ["spglib>=2.1"]
 docs = ["sphinx>=7", "myst-parser>=2", "furo>=2024.1"]
-dev = ["pytest>=7", "pytest-cov", "ruff>=0.5", "matplotlib>=3.7"]
+dev = ["pytest>=7", "pytest-cov", "ruff>=0.5", "matplotlib>=3.7", "spglib>=2.1"]
 
 [project.scripts]
 reticore = "reticore.cli:main"

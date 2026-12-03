@@ -23,5 +23,6 @@
    reticore.jobs
    reticore.protocol
    reticore.interface
+   reticore.symmetry
    reticore.data
 ```

@@ -17,9 +17,10 @@ molcalc     ORCA / Gaussian inputs and outputs, broadened spectra
 jobs        bundling jobs for a cluster and collecting results
 protocol    frozen, hashable DFT protocols (functional, U, dispersion, cutoffs)
 interface   coincidence-lattice search and strain split for 2D heterostructures
+symmetry    spglib atom permutations and orbit reduction of candidate sets
 """
 
-__version__ = "0.2.1"
+__version__ = "0.2.2"
 
 from .adsorbates import add_adsorbate
 from .che import free_energy_diagram, limiting_potential

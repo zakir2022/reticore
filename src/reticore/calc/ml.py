@@ -87,3 +87,48 @@ def relax(
     opt = (optimizer or BFGS)(target, logfile=None)
     converged = bool(opt.run(fmax=fmax, steps=steps))
     return RelaxResult(a, float(a.get_potential_energy()), converged, opt.nsteps)
+
+
+def relax_symmetric(
+    atoms: Atoms,
+    calc,
+    fmax: float = 0.05,
+    steps: int = 600,
+    rattle: float = 0.05,
+    symprec: float = 0.3,
+    seed: int = 0,
+    optimizer=None,
+) -> RelaxResult:
+    """Relax a framework, cell included, to a symmetric minimum.
+
+    1. Rattle and relax positions and cell, which moves idealised models off
+       symmetric saddle points (for example linear imine arms).
+    2. Restore the (possibly lower) space group the structure has found
+       (``ase.spacegroup.symmetrize.refine_symmetry``, needs spglib) and relax
+       again under ``FixSymmetry``.
+
+    Without step 2 the rattle leaves a P1 cell, and every site or defect
+    enumerator then splits equivalent positions into many orbits.
+    """
+    from ase.constraints import FixSymmetry
+    from ase.spacegroup.symmetrize import refine_symmetry
+
+    r = relax(
+        atoms,
+        calc,
+        fmax,
+        steps,
+        center_index=None,
+        cell=True,
+        rattle=rattle,
+        seed=seed,
+        optimizer=optimizer,
+    )
+    sym = r.atoms.copy()
+    sym.calc = None
+    refine_symmetry(sym, symprec=symprec, verbose=False)
+    sym.set_constraint(FixSymmetry(sym, symprec=1e-3))
+    r2 = relax(sym, calc, fmax, steps, center_index=None, cell=True, optimizer=optimizer)
+    out = r2.atoms
+    out.info = dict(atoms.info)
+    return RelaxResult(out, r2.energy, r2.converged, r.steps + r2.steps)

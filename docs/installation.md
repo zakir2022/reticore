@@ -10,6 +10,7 @@ pip install reticore                 # once released on PyPI
 pip install "reticore[plot]"         # + matplotlib for free-energy diagrams
 pip install "reticore[mace]"         # + MACE-MP universal potential
 pip install "reticore[pymatgen]"     # + bond-valence oxidation states
+pip install "reticore[symmetry]"     # + spglib for exact symmetry reduction
 ```
 
 From a clone of the repository:

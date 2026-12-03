@@ -1,6 +1,6 @@
 """Periodic DFT inputs, output parsers and ML-potential relaxations."""
 
-from .ml import RelaxResult, get_calculator, local_mask, relax
+from .ml import RelaxResult, get_calculator, local_mask, relax, relax_symmetric
 from .parsers import CalcResult, detect_code, read_cp2k, read_qe, read_result, read_vasp
 from .writers import (
     INPUT_NAMES,
@@ -28,6 +28,7 @@ __all__ = [
     "read_result",
     "read_vasp",
     "relax",
+    "relax_symmetric",
     "write_cp2k",
     "write_inputs",
     "write_qe",
