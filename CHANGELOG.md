@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.2.1] - 2026-12-03
+
+### Changed
+- `cluster.carve` never cuts rings of up to `ring_max=6` atoms and never caps
+  across multiple bonds (`multiple_bond_ratio=0.9`), so fragments stay
+  chemically sensible (whole pyrroles, phenyls, imines). Set either to 0 for
+  the old behaviour. Rules suggested during cluster-model development.
+
 ## [0.2.0] - 2026-12-03
 
 ### Added

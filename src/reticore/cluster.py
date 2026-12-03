@@ -124,6 +124,8 @@ def _select(
     shells: int | None,
     radius: float | None,
     close_shared: bool = True,
+    ring_max: int = 0,
+    multiple_bond_ratio: float = 0.0,
 ) -> dict[tuple[int, Image], int]:
     hops = {s: 0 for s in seeds}
     q = deque(seeds)
@@ -141,20 +143,7 @@ def _select(
                 continue
             hops[key] = h + 1
             q.append(key)
-    # an outside atom bonded to two or more inside atoms would get clashing
-    # caps, so take it in (this also closes rings cut on both sides)
-    while close_shared:
-        counts: dict[tuple[int, Image], int] = {}
-        for a, img in hops:
-            for b, off in graph.neighbors(a):
-                key = (b, (img[0] + off[0], img[1] + off[1], img[2] + off[2]))
-                if key not in hops:
-                    counts[key] = counts.get(key, 0) + 1
-        shared = [k for k, c in counts.items() if c >= 2]
-        if not shared:
-            break
-        for k in shared:
-            hops[k] = (shells or 0) + 1
+    _close(atoms, graph, hops, (shells or 0) + 1, close_shared, ring_max, multiple_bond_ratio)
     # terminal atoms (degree 1) always follow their single neighbour
     deg = graph.degree()
     for a, img in list(hops):
@@ -163,6 +152,111 @@ def _select(
             if key not in hops and deg[b] == 1:
                 hops[key] = hops[(a, img)] + 1
     return hops
+
+
+def _step(node: tuple[int, Image], b: int, off) -> tuple[int, Image]:
+    img = node[1]
+    return (b, (img[0] + int(off[0]), img[1] + int(off[1]), img[2] + int(off[2])))
+
+
+def _close(
+    atoms: Atoms,
+    graph: BondGraph,
+    hops: dict[tuple[int, Image], int],
+    tag: int,
+    close_shared: bool,
+    ring_max: int,
+    multiple_bond_ratio: float,
+) -> None:
+    """Grow the selection until no cut is chemically awkward.
+
+    * shared: an outside atom bonded to two or more inside atoms;
+    * multiple bonds: a cut bond shorter than ``multiple_bond_ratio`` x the sum
+      of covalent radii (C=C, C=N, C=O ...), whose capping would leave a radical;
+    * rings: a ring of at most ``ring_max`` atoms cut by the boundary
+      (including a ring hanging from a single inside atom, such as a phenyl
+      whose ipso carbon is the only atom inside).
+    """
+    from ase.data import covalent_radii
+
+    radii = covalent_radii[atoms.numbers]
+    for _ in range(1000):
+        add: set[tuple[int, Image]] = set()
+        counts: dict[tuple[int, Image], int] = {}
+        for node in hops:
+            a = node[0]
+            for b, off in graph.neighbors(a):
+                key = _step(node, b, off)
+                if key in hops:
+                    continue
+                counts[key] = counts.get(key, 0) + 1
+                if multiple_bond_ratio > 0:
+                    d = np.linalg.norm(_pos(atoms, *key) - _pos(atoms, *node))
+                    if d < multiple_bond_ratio * (radii[a] + radii[b]):
+                        add.add(key)
+                if ring_max >= 3:
+                    add.update(_ring_through(graph, hops, node, key, ring_max))
+        if close_shared:
+            add.update(k for k, c in counts.items() if c >= 2)
+        if not add:
+            return
+        for k in add:
+            hops[k] = tag
+
+
+def _ring_through(graph, hops, inside, outside, ring_max) -> set:
+    """Outside atoms of the smallest ring (<= ring_max) through the cut bond inside-outside."""
+    # breadth-first over outside atoms from `outside`, then back into the
+    # selection; ring size = outside path + inside path back to `inside`
+    parent = {outside: None}
+    depth = {outside: 1}
+    q = deque([outside])
+    best = None
+    while q:
+        x = q.popleft()
+        if depth[x] >= ring_max:
+            continue
+        for b, off in graph.neighbors(x[0]):
+            y = _step(x, b, off)
+            if y == inside and x == outside:
+                continue  # the cut bond itself
+            if y in hops:
+                n_in = _inside_dist(graph, hops, inside, y, ring_max - depth[x])
+                if n_in is not None and depth[x] + n_in <= ring_max:
+                    if best is None or depth[x] + n_in < best[0]:
+                        best = (depth[x] + n_in, x)
+                continue
+            if y not in parent:
+                parent[y] = x
+                depth[y] = depth[x] + 1
+                q.append(y)
+    if best is None:
+        return set()
+    path, x = set(), best[1]
+    while x is not None:
+        path.add(x)
+        x = parent[x]
+    return path
+
+
+def _inside_dist(graph, hops, start, goal, limit) -> int | None:
+    """Number of atoms on the shortest inside path start..goal (1 if equal), or None."""
+    if start == goal:
+        return 1
+    seen = {start: 1}
+    q = deque([start])
+    while q:
+        x = q.popleft()
+        if seen[x] >= limit:
+            continue
+        for b, off in graph.neighbors(x[0]):
+            y = _step(x, b, off)
+            if y in hops and y not in seen:
+                seen[y] = seen[x] + 1
+                if y == goal:
+                    return seen[y]
+                q.append(y)
+    return None
 
 
 def _methyl(
@@ -199,6 +293,8 @@ def carve(
     seed_radius: float = 2.4,
     cap_metal_bonds: bool = False,
     close_shared: bool = True,
+    ring_max: int = 6,
+    multiple_bond_ratio: float = 0.9,
 ) -> Fragment:
     """Carve a capped fragment around ``center``.
 
@@ -227,6 +323,13 @@ def carve(
         Take in any outside atom bonded to two or more fragment atoms (for
         example the meso carbon between two cut pyrroles), so no two caps
         land on the same spot.
+    ring_max
+        Never cut through a ring of up to this many atoms: the rest of the
+        ring is pulled in (pyrroles, phenyls, triazines). 0 switches it off.
+    multiple_bond_ratio
+        Never cap across a bond shorter than this fraction of the sum of the
+        covalent radii (C=C, C=N, C=O ...): the outside atom is pulled in, so
+        caps never leave radicals. 0 switches it off.
     """
     if shells is None and radius is None:
         raise ValueError("Give shells, radius or both")
@@ -234,7 +337,9 @@ def carve(
         raise ValueError("cap must be 'H', 'CH3' or None")
     graph = graph or bond_graph(atoms)
     seeds, point, center_idx = _seeds(atoms, center, seed_radius)
-    hops = _select(atoms, graph, seeds, point, shells, radius, close_shared)
+    hops = _select(
+        atoms, graph, seeds, point, shells, radius, close_shared, ring_max, multiple_bond_ratio
+    )
 
     nodes = sorted(hops, key=lambda k: (hops[k], k[0], k[1]))
     index_of = {node: n for n, node in enumerate(nodes)}

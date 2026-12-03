@@ -8,7 +8,7 @@ abstract: >-
   Gaussian input writers and output parsers, computational hydrogen electrode
   thermochemistry, cluster carving from periodic cells and job bundling for
   high-throughput calculations on framework materials.
-version: 0.2.0
+version: 0.2.1
 date-released: "2026-12-03"
 license: MIT
 repository-code: "https://github.com/zakir2022/reticore"

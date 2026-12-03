@@ -19,7 +19,7 @@ protocol    frozen, hashable DFT protocols (functional, U, dispersion, cutoffs)
 interface   coincidence-lattice search and strain split for 2D heterostructures
 """
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 from .adsorbates import add_adsorbate
 from .che import free_energy_diagram, limiting_potential

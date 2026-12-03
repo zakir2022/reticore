@@ -22,19 +22,29 @@ for f in grow(m.atoms, m.metal_index, max_shells=4):
 Output:
 
 ```
-1 H8CoN4 8 2
-2 C12H12CoN4 8 2
-3 C20H12CoN4 0 2
+1 C20H12CoN4 0 2
 ```
 
-Shell 3 is the whole molecule. In a real COF the fragments keep growing
-along the linkers, and you stop when the property you care about (an
-excitation energy, a VB weight) stops changing.
+Even one shell gives the whole Co-porphine. The carver never cuts through a
+ring of six or fewer atoms (`ring_max=6`), never caps across a double bond
+(`multiple_bond_ratio=0.9`), and pulls in any atom bonded to two fragment
+atoms. Here that closes every pyrrole and then every meso carbon, so the
+macrocycle stays intact. In a real porphyrin COF, the next shells add the
+phenyl linkers and imine groups one chemically sensible step at a time. You
+stop growing when the property you care about (an excitation energy, a VB
+weight) stops changing.
+
+To see raw bond-shell fragments, switch the rules off:
+
+```python
+for f in grow(m.atoms, m.metal_index, max_shells=4, ring_max=0, multiple_bond_ratio=0):
+    print(f.shells, f.atoms.get_chemical_formula(), len(f.cap_indices))
+```
 
 Carving around an empty pocket works with a point instead of an atom:
 
 ```python
-f = carve(atoms, site.center, radius=3.5)   # the four N and their neighbours, H-capped
+f = carve(atoms, site.center, radius=3.5)   # starts from the four N; ring rules complete the macrocycle
 ```
 
 Use `cap="CH3"` for methyl caps, and pass `charge=` for charged fragments;

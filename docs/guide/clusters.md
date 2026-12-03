@@ -10,6 +10,11 @@ is always one connected piece, even across cell boundaries.
 - Terminal atoms (H, carbonyl O) always come with their neighbour.
 - An outside atom bonded to two fragment atoms is taken in, so two caps never
   land on the same spot (`close_shared=True`).
+- Rings of up to `ring_max=6` atoms are never cut: the rest of the ring is
+  pulled in, including a phenyl hanging from a single fragment atom.
+- Bonds shorter than `multiple_bond_ratio=0.9` times the sum of covalent
+  radii (C=C, C=N, C=O) are never capped; the outside atom is pulled in, so
+  caps never leave radicals. Set either option to 0 to switch it off.
 - Cut bonds are capped with H at standard X-H lengths or with methyl groups
   (`cap="CH3"`). Bonds to metals are left uncapped by default and listed in
   `Fragment.uncapped`.
