@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use reticore in your research, please cite it as below."
+type: software
+title: "reticore: shared core library for reticular-framework catalysis tools"
+abstract: >-
+  reticore provides structure validation and provenance, metal-site detection, metal and
+  adsorbate placement, spin-state enumeration, VASP, Quantum ESPRESSO, CP2K, ORCA and
+  Gaussian input writers and output parsers, computational hydrogen electrode
+  thermochemistry, cluster carving from periodic cells and job bundling for
+  high-throughput calculations on framework materials.
+version: 0.1.0
+date-released: "2026-12-03"
+license: MIT
+repository-code: "https://github.com/zakir2022/reticore"
+keywords:
+  - covalent organic frameworks
+  - metal-organic frameworks
+  - density functional theory
+  - computational hydrogen electrode
+  - high-throughput computation
+authors:
+  - family-names: Ullah
+    given-names: Zakir
+    orcid: "https://orcid.org/0000-0001-8647-1986"
+    affiliation: "Department of Materials Science and Engineering, Chungnam National University"
+    email: zakir@cnu.ac.kr

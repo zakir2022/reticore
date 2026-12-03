@@ -1,0 +1,13 @@
+ Entering Gaussian System, Link 0=g16
+ #p PBE1PBE/def2SVP TD=(NStates=2)
+ SCF Done:  E(RPBE1PBE) =  -1000.50000000     A.U. after   15 cycles
+
+ Excited State   1:      Singlet-A      2.3110 eV  536.50 nm  f=0.0123  <S**2>=0.000
+     116 -> 118        0.47434
+     117 -> 119       -0.50000
+
+ Excited State   2:      Singlet-A      2.9930 eV  414.25 nm  f=1.2346  <S**2>=0.000
+     117 -> 118        0.67082
+
+ SavETr:  write IOETrn=   770 NScale= 10 NData=  16 NLR=1 NState=    2 LETran=      64.
+ Normal termination of Gaussian 16 at Thu Dec  3 10:00:00 2026.

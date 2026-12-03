@@ -1,0 +1,119 @@
+"""Periodic bond graphs.
+
+The graph stores each bond once per direction together with the lattice
+image offset of the second atom, so connectivity can be walked across cell
+boundaries (needed for carving clusters and for classifying conduction or
+stacking pathways).
+"""
+
+from __future__ import annotations
+
+from collections import deque
+from dataclasses import dataclass
+
+import numpy as np
+from ase import Atoms
+from ase.neighborlist import natural_cutoffs
+from ase.neighborlist import neighbor_list as _ase_nl
+
+
+@dataclass
+class BondGraph:
+    """Directed edge list ``i -> j`` with image offsets ``S`` (integer lattice vectors)."""
+
+    natoms: int
+    i: np.ndarray
+    j: np.ndarray
+    S: np.ndarray
+
+    def neighbors(self, index: int) -> list[tuple[int, tuple[int, int, int]]]:
+        """``(j, image_offset)`` for each bond starting at ``index``."""
+        sel = np.where(self.i == index)[0]
+        return [(int(self.j[k]), tuple(int(x) for x in self.S[k])) for k in sel]
+
+    def degree(self) -> np.ndarray:
+        return np.bincount(self.i, minlength=self.natoms)
+
+    def adjacency(self) -> list[list[int]]:
+        adj: list[list[int]] = [[] for _ in range(self.natoms)]
+        for a, b in zip(self.i, self.j, strict=False):
+            adj[int(a)].append(int(b))
+        return adj
+
+
+def bond_graph(
+    atoms: Atoms, mult: float = 1.15, extra: dict[str, float] | None = None
+) -> BondGraph:
+    """Bond graph from covalent radii scaled by ``mult``.
+
+    ``extra`` overrides the cutoff radius (angstrom) for given elements, which
+    helps for long metal-ligand bonds.
+    """
+    cutoffs = natural_cutoffs(atoms, mult=mult, **(extra or {}))
+    i, j, S = _ase_nl("ijS", atoms, cutoffs, self_interaction=False)
+    return BondGraph(len(atoms), i, j, S)
+
+
+def connected_components(graph: BondGraph) -> list[list[int]]:
+    """Connected sets of atoms, ignoring periodicity (molecules / framework pieces)."""
+    adj = graph.adjacency()
+    seen = np.zeros(graph.natoms, bool)
+    comps = []
+    for start in range(graph.natoms):
+        if seen[start]:
+            continue
+        comp, q = [], deque([start])
+        seen[start] = True
+        while q:
+            a = q.popleft()
+            comp.append(a)
+            for b in adj[a]:
+                if not seen[b]:
+                    seen[b] = True
+                    q.append(b)
+        comps.append(sorted(comp))
+    return comps
+
+
+def unwrapped_shells(
+    atoms: Atoms,
+    center: int,
+    max_hops: int,
+    graph: BondGraph | None = None,
+) -> dict[tuple[int, tuple[int, int, int]], int]:
+    """Breadth-first walk from ``center`` across periodic images.
+
+    Returns ``{(index, image): hops}`` for every atom image within
+    ``max_hops`` bonds of ``center``. The image is the integer lattice offset
+    that puts that atom next to its bonded neighbour, so the positions
+    ``atoms.positions[index] + image @ cell`` form one connected fragment.
+    """
+    graph = graph or bond_graph(atoms)
+    start = (int(center), (0, 0, 0))
+    hops = {start: 0}
+    q = deque([start])
+    while q:
+        node = q.popleft()
+        h = hops[node]
+        if h >= max_hops:
+            continue
+        a, img = node
+        for b, off in graph.neighbors(a):
+            nimg = (img[0] + off[0], img[1] + off[1], img[2] + off[2])
+            key = (b, nimg)
+            if key not in hops:
+                hops[key] = h + 1
+                q.append(key)
+    return hops
+
+
+def dimensionality(atoms: Atoms, method: str = "RDA") -> str:
+    """Bonded dimensionality label such as ``"3D"``, ``"2D"``, ``"1D"``, ``"0D"`` or a mix.
+
+    Wraps :func:`ase.geometry.dimensionality.analyze_dimensionality` and
+    returns the most robust classification (largest k interval).
+    """
+    from ase.geometry.dimensionality import analyze_dimensionality
+
+    intervals = analyze_dimensionality(atoms, method=method)
+    return intervals[0].dimtype if intervals else "unknown"

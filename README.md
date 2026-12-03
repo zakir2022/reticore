@@ -1,0 +1,67 @@
+# reticore
+
+[![CI](https://github.com/zakir2022/reticore/actions/workflows/ci.yml/badge.svg)](https://github.com/zakir2022/reticore/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue)
+
+**reticore** ("reticular core") is the shared core library for a family of
+computational tools on metal sites in covalent and metal-organic frameworks
+and their hybrids. It holds the parts every tool needs, so a fix or a new DFT
+code reaches all of them at once.
+
+| Module | What it does |
+| --- | --- |
+| `reticore.io` | read any ASE format, validate (overlaps, isolated atoms, disordered H), provenance records with file hashes |
+| `reticore.graph` | periodic bond graphs, connected components, bonded dimensionality |
+| `reticore.sites` | N4/N2O2 macrocycle pockets, bidentate chelates, open metal sites; symmetry-unique merging |
+| `reticore.metalate`, `adsorbates`, `spin` | place metals and HER/CO2RR/NO3RR/cycloaddition intermediates; enumerate spin states |
+| `reticore.reactions`, `che` | reaction pathways and computational hydrogen electrode free energies, limiting potentials, ZPE-TS corrections |
+| `reticore.calc` | VASP, Quantum ESPRESSO and CP2K inputs (spin, DFT+U, NELECT), output parsers, ML-potential relaxation |
+| `reticore.cluster` | carve H- or CH3-capped clusters from periodic cells, with charge/spin bookkeeping and size-convergence series |
+| `reticore.molcalc` | ORCA and Gaussian inputs (incl. TD-DFT), output and excited-state parsers, broadened spectra |
+| `reticore.jobs` | bundle many jobs for SLURM/PBS with resumable array scripts; collect results to CSV/JSON |
+
+## Install
+
+```bash
+pip install -e ".[dev]"      # from a clone; needs Python >= 3.11
+pytest -q
+```
+
+Only ASE, NumPy and SciPy are required. See [docs/installation.md](docs/installation.md).
+
+## Thirty-second example
+
+```python
+from reticore import read_structure, find_sites, unique_sites, place_metal, carve
+from reticore.calc import write_inputs
+from reticore.data import example_path
+
+atoms = read_structure(example_path("porphine"))
+site = unique_sites(atoms, find_sites(atoms))[0]          # N4 pocket
+m = place_metal(atoms, site, "Co")
+write_inputs(m.atoms, "runs/Co_S1", "vasp", metal_index=m.metal_index, unpaired=1)
+frag = carve(m.atoms, m.metal_index, shells=2)             # capped cluster for ORCA/Gaussian
+```
+
+## Documentation
+
+The user manual is in [`docs/`](docs/): installation, a ten-minute
+quickstart, a user guide per module, four tutorials that run on a laptop,
+the API reference, the command line and a FAQ. Build it with
+
+```bash
+pip install -e ".[docs]"
+sphinx-build -b html docs docs/_build/html
+```
+
+`docs/manual-template/` is the skeleton that tools built on reticore copy
+for their own manuals.
+
+## Citing
+
+See [CITATION.cff](CITATION.cff).
+
+## License
+
+MIT. See [LICENSE](LICENSE).

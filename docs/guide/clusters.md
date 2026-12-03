@@ -1,0 +1,32 @@
+# Clusters and molecular codes
+
+## Carving fragments
+
+{func}`reticore.cluster.carve` grows a fragment along the bond graph from an
+atom (for example the metal) or a point (an empty pocket), so the fragment
+is always one connected piece, even across cell boundaries.
+
+- `shells=n` walks n bonds out; `radius=r` limits by distance; give either or both.
+- Terminal atoms (H, carbonyl O) always come with their neighbour.
+- An outside atom bonded to two fragment atoms is taken in, so two caps never
+  land on the same spot (`close_shared=True`).
+- Cut bonds are capped with H at standard X-H lengths or with methyl groups
+  (`cap="CH3"`). Bonds to metals are left uncapped by default and listed in
+  `Fragment.uncapped`.
+- You give the total `charge`. The electron count follows, and
+  `multiplicity` defaults to 1 or 2 by parity, or is checked if you give it.
+
+{func}`~reticore.cluster.grow` returns fragments of increasing size for a
+convergence test of any property against fragment size.
+
+## ORCA and Gaussian
+
+{func}`~reticore.molcalc.write_orca` and {func}`~reticore.molcalc.write_gaussian`
+write single-point, optimisation or TD-DFT inputs. Open shells switch to
+UKS / unrestricted automatically, and a multiplicity inconsistent with the
+electron count raises an error before anything is written.
+
+{func}`~reticore.molcalc.read_orca` and {func}`~reticore.molcalc.read_gaussian`
+return the final energy (eV), convergence and the excited states with
+energies, oscillator strengths (length gauge) and orbital transitions.
+{func}`~reticore.molcalc.spectrum` broadens them into a UV-vis curve.

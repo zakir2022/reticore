@@ -1,0 +1,199 @@
+"""Light output parsers for VASP, Quantum ESPRESSO and CP2K.
+
+They read the final energy, a convergence flag and (where printed) the
+total magnetisation with plain regular expressions, so they also work on
+truncated or still-running outputs. The final structure and forces are
+read through ASE when it can parse the files; otherwise they are ``None``.
+All energies are in eV.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import numpy as np
+from ase import Atoms
+from ase.units import Hartree, Ry
+
+_FLOAT = r"[-+]?\d+\.\d*(?:[EeDd][-+]?\d+)?"
+
+
+@dataclass
+class CalcResult:
+    code: str
+    path: str
+    energy: float | None
+    converged: bool
+    magnetization: float | None = None
+    atoms: Atoms | None = None
+    max_force: float | None = None
+    messages: list[str] = field(default_factory=list)
+
+    def to_dict(self) -> dict:
+        return {
+            "code": self.code,
+            "path": self.path,
+            "energy": self.energy,
+            "converged": self.converged,
+            "magnetization": self.magnetization,
+            "max_force": self.max_force,
+            "formula": self.atoms.get_chemical_formula() if self.atoms is not None else None,
+            "messages": self.messages,
+        }
+
+
+def _last(pattern: str, text: str, group: int = 1) -> str | None:
+    matches = list(re.finditer(pattern, text, flags=re.MULTILINE))
+    return matches[-1].group(group) if matches else None
+
+
+def _f(s: str | None) -> float | None:
+    return None if s is None else float(s.replace("D", "E").replace("d", "e"))
+
+
+def _try_ase(path: Path, fmt: str | None = None) -> tuple[Atoms | None, float | None]:
+    try:
+        from ase.io import read
+
+        atoms = read(path, format=fmt) if fmt else read(path)
+    except Exception:
+        return None, None
+    fmax = None
+    try:
+        forces = atoms.get_forces()
+        fmax = float(np.linalg.norm(forces, axis=1).max())
+    except Exception:
+        pass
+    return atoms, fmax
+
+
+# --------------------------------------------------------------------------- VASP
+
+
+def read_vasp(directory: str | Path) -> CalcResult:
+    """Parse a VASP run directory (OUTCAR, with OSZICAR and CONTCAR if present)."""
+    d = Path(directory)
+    outcar = d / "OUTCAR"
+    res = CalcResult("vasp", str(d), None, False)
+    if not outcar.exists():
+        res.messages.append("OUTCAR not found")
+        return res
+    text = outcar.read_text(errors="replace")
+    res.energy = _f(_last(rf"energy\(sigma->0\)\s*=\s*({_FLOAT})", text))
+    if res.energy is None:
+        res.energy = _f(_last(rf"free\s+energy\s+TOTEN\s*=\s*({_FLOAT})", text))
+    relaxed = "reached required accuracy" in text
+    finished = "General timing and accounting" in text
+    nsw = _last(r"NSW\s*=\s*(\d+)", text)
+    ibrion = _last(r"IBRION\s*=\s*(-?\d+)", text)
+    static = (nsw is not None and int(nsw) == 0) or (ibrion is not None and int(ibrion) == -1)
+    res.converged = relaxed or (static and finished)
+    if not finished:
+        res.messages.append("run did not finish")
+    osz = d / "OSZICAR"
+    if osz.exists():
+        res.magnetization = _f(_last(rf"mag=\s*({_FLOAT})", osz.read_text(errors="replace")))
+    if res.magnetization is None:
+        res.magnetization = _f(
+            _last(rf"number of electron\s+{_FLOAT}\s+magnetization\s+({_FLOAT})", text)
+        )
+    res.atoms, res.max_force = _try_ase(outcar, "vasp-out")
+    if res.atoms is None and (d / "CONTCAR").exists():
+        res.atoms, _ = _try_ase(d / "CONTCAR", "vasp")
+    return res
+
+
+# --------------------------------------------------------------------------- QE
+
+
+def read_qe(path: str | Path) -> CalcResult:
+    """Parse a pw.x output file."""
+    p = Path(path)
+    res = CalcResult("qe", str(p), None, False)
+    if not p.exists():
+        res.messages.append("output not found")
+        return res
+    text = p.read_text(errors="replace")
+    e = _last(rf"^!\s+total energy\s*=\s*({_FLOAT})\s*Ry", text)
+    res.energy = None if e is None else _f(e) * Ry
+    scf_ok = "convergence has been achieved" in text and "convergence NOT achieved" not in text
+    is_relax = (
+        bool(re.search(r"calculation\s*=\s*'?(relax|vc-relax)", text))
+        or "BFGS Geometry Optimization" in text
+    )
+    if is_relax:
+        res.converged = "bfgs converged" in text and "End of BFGS" in text
+    else:
+        res.converged = scf_ok
+    if "JOB DONE" not in text:
+        res.messages.append("run did not finish")
+    res.magnetization = _f(_last(rf"total magnetization\s*=\s*({_FLOAT})", text))
+    res.atoms, res.max_force = _try_ase(p, "espresso-out")
+    return res
+
+
+# --------------------------------------------------------------------------- CP2K
+
+
+def read_cp2k(path: str | Path) -> CalcResult:
+    """Parse a CP2K output file (and the last frame of ``*-pos-1.xyz`` if present)."""
+    p = Path(path)
+    res = CalcResult("cp2k", str(p), None, False)
+    if not p.exists():
+        res.messages.append("output not found")
+        return res
+    text = p.read_text(errors="replace")
+    e = _last(rf"ENERGY\| Total FORCE_EVAL \( QS \) energy[^:]*:\s*({_FLOAT})", text)
+    res.energy = None if e is None else _f(e) * Hartree
+    scf_bad = "SCF run NOT converged" in text
+    run_type = _last(r"Run type\s+(\S+)", text) or ""
+    if "GEO_OPT" in run_type or "CELL_OPT" in run_type or "OPTIMIZATION" in text:
+        res.converged = "GEOMETRY OPTIMIZATION COMPLETED" in text
+    else:
+        res.converged = ("SCF run converged" in text) and not scf_bad
+    if scf_bad:
+        res.messages.append("an SCF cycle did not converge")
+    if "PROGRAM ENDED AT" not in text:
+        res.messages.append("run did not finish")
+    trajs = sorted(p.parent.glob("*-pos-1.xyz"))
+    if trajs:
+        res.atoms, _ = _try_ase(trajs[-1], "xyz")
+    return res
+
+
+PARSERS = {"vasp": read_vasp, "qe": read_qe, "cp2k": read_cp2k}
+
+
+def detect_code(path: str | Path) -> str:
+    """Guess the code from a run directory or output file."""
+    p = Path(path)
+    if p.is_dir():
+        if (p / "OUTCAR").exists() or (p / "INCAR").exists():
+            return "vasp"
+        for name, code in (("pw.out", "qe"), ("cp2k.out", "cp2k")):
+            if (p / name).exists():
+                return code
+        raise ValueError(f"Cannot tell which code ran in {p}")
+    head = p.read_text(errors="replace")[:20000]
+    if "Program PWSCF" in head:
+        return "qe"
+    if "CP2K|" in head:
+        return "cp2k"
+    if "vasp." in head:
+        return "vasp"
+    raise ValueError(f"Cannot tell which code wrote {p}")
+
+
+def read_result(path: str | Path, code: str | None = None) -> CalcResult:
+    """Parse ``path`` with the parser for ``code`` (auto-detected if not given).
+
+    For QE and CP2K a directory is accepted and ``pw.out`` / ``cp2k.out`` inside
+    it is read.
+    """
+    p = Path(path)
+    code = code or detect_code(p)
+    if code in ("qe", "cp2k") and p.is_dir():
+        p = p / ("pw.out" if code == "qe" else "cp2k.out")
+    return PARSERS[code](p)

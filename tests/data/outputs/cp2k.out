@@ -1,0 +1,10 @@
+ CP2K| version string:                                          CP2K version 2024.1
+ GLOBAL| Run type                                                           GEO_OPT
+  *** SCF run converged in    20 steps ***
+ ENERGY| Total FORCE_EVAL ( QS ) energy [a.u.]:             -100.500000000000000
+  *** SCF run converged in    10 steps ***
+ ENERGY| Total FORCE_EVAL ( QS ) energy [hartree]:          -100.600000000000000
+ *******************************************************************************
+ ***                    GEOMETRY OPTIMIZATION COMPLETED                      ***
+ *******************************************************************************
+  **** **** ******  **  PROGRAM ENDED AT                 2026-12-03 10:00:00.000
