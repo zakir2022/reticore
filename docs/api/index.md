@@ -21,5 +21,6 @@
    reticore.cluster
    reticore.molcalc
    reticore.jobs
+   reticore.protocol
    reticore.data
 ```

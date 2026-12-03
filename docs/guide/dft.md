@@ -43,3 +43,15 @@ freezing everything beyond a radius from the metal.
 `mace-torch`) or EMT for tests. Treat ML potentials as a ranking filter:
 they are unreliable for open-shell metal centres and spin states, so keep a
 DFT check on the top candidates.
+
+## Protocols
+
+A {class}`reticore.protocol.Protocol` freezes every setting of a DFT protocol
+(functional, Hubbard U values, dispersion, cutoff, k-point density, force
+threshold, extra INCAR tags, PAW sets) and gives it a 12-character content
+hash. {meth}`~reticore.protocol.Protocol.write_vasp` writes inputs with those
+settings and a `protocol.json` holding the name and hash, so every result can
+be traced to the exact protocol. {func}`~reticore.protocol.variant` makes a
+renamed copy with changed settings for convergence or sensitivity tests.
+Defaults are PBE + Dudarev U with Materials Project U values, D3(BJ), 520 eV
+and 0.03 eV/A. `functional="R2SCAN"` sets r2SCAN-D3(BJ).

@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.1.2] - 2026-12-03
+
+### Added
+- `protocol`: frozen `Protocol` with a content hash, VASP tags (PBE+U with
+  Materials Project U values, D3(BJ), r2SCAN-D3(BJ)), PAW-set table,
+  `write_vasp` that stamps `protocol.json`, and `variant` for test protocols.
+
 ## [0.1.1] - 2026-12-03
 
 ### Added

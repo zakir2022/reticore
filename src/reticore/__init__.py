@@ -15,9 +15,10 @@ calc        VASP / QE / CP2K inputs, output parsers, ML-potential relaxations
 cluster     carving capped fragments from periodic cells
 molcalc     ORCA / Gaussian inputs and outputs, broadened spectra
 jobs        bundling jobs for a cluster and collecting results
+protocol    frozen, hashable DFT protocols (functional, U, dispersion, cutoffs)
 """
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 
 from .adsorbates import add_adsorbate
 from .che import free_energy_diagram, limiting_potential
