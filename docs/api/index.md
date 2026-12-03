@@ -22,5 +22,6 @@
    reticore.molcalc
    reticore.jobs
    reticore.protocol
+   reticore.interface
    reticore.data
 ```

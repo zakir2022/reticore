@@ -19,6 +19,8 @@ code reaches all of them at once.
 | `reticore.calc` | VASP, Quantum ESPRESSO and CP2K inputs (spin, DFT+U, NELECT), output parsers, ML-potential relaxation |
 | `reticore.cluster` | carve H- or CH3-capped clusters from periodic cells, with charge/spin bookkeeping and size-convergence series |
 | `reticore.molcalc` | ORCA and Gaussian inputs (incl. TD-DFT), output and excited-state parsers, broadened spectra |
+| `reticore.interface` | coincidence-lattice search and stiffness-weighted strain split for 2D heterostructures |
+| `reticore.protocol` | frozen DFT protocols with a content hash, stamped into every input |
 | `reticore.jobs` | bundle many jobs for SLURM/PBS with resumable array scripts; collect results to CSV/JSON |
 
 ## Install

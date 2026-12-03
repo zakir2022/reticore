@@ -29,6 +29,7 @@ guide/dft
 guide/thermochemistry
 guide/clusters
 guide/jobs
+guide/interfaces
 ```
 
 ```{toctree}

@@ -57,16 +57,33 @@ def relax(
     steps: int = 300,
     center_index: int | None = None,
     radius: float | None = 6.0,
+    cell: bool = False,
+    rattle: float = 0.0,
+    seed: int = 0,
+    optimizer=None,
 ) -> RelaxResult:
     """Relax ``atoms`` with ``calc``; optionally freeze everything beyond ``radius``.
 
     Freezing the far framework keeps large COF cells cheap and stops the ML
     potential from distorting the lattice while only the site matters.
+
+    ``cell=True`` also relaxes the cell (ASE ``FrechetCellFilter``); combine it
+    with ``center_index=None`` for a full relaxation. ``rattle`` displaces the
+    free atoms randomly by this standard deviation (angstrom, reproducible with
+    ``seed``) first, which moves idealised, symmetric models off saddle points.
+    ``optimizer`` is any ASE optimizer class (default BFGS).
     """
     a = atoms.copy()
     if center_index is not None and radius is not None:
         a.set_constraint(FixAtoms(mask=local_mask(a, center_index, radius)))
+    if rattle > 0:
+        a.rattle(stdev=rattle, seed=seed)  # ASE leaves FixAtoms atoms in place
     a.calc = calc
-    opt = BFGS(a, logfile=None)
+    target = a
+    if cell:
+        from ase.filters import FrechetCellFilter
+
+        target = FrechetCellFilter(a)
+    opt = (optimizer or BFGS)(target, logfile=None)
     converged = bool(opt.run(fmax=fmax, steps=steps))
     return RelaxResult(a, float(a.get_potential_energy()), converged, opt.nsteps)

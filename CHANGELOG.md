@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-03
+
+### Added
+- `interface`: coincidence-lattice search for 2D heterostructures
+  (Hermite-normal-form supercells, rotation scan, stiffness-weighted strain
+  split, Green-Lagrange strain, Gauss reduction, Pareto front).
+- `calc.relax`: `cell=True` (FrechetCellFilter), `rattle`/`seed` to leave
+  symmetric saddle points, and a choice of ASE optimizer.
+
 ## [0.1.2] - 2026-12-03
 
 ### Added
