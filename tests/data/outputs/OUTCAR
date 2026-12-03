@@ -1,18 +1,27 @@
  vasp.6.4.2 18Apr23 (build Jun 01 2023) complex
    NSW    =    300    number of steps for IOM
    IBRION =      2    ionic relax: 0-MD 1-quasi-New 2-CG
-  FREE ENERGIE OG ION-ELECTRON-SYSTEM (eV)
+  FREE ENERGIE OF ION-ELECTRON SYSTEM (eV)
   ---------------------------------------------------
   free  energy   TOTEN  =      -350.12345678 eV
 
   energy  without entropy=     -350.11111111  energy(sigma->0) =     -350.11500000
  number of electron     200.0000000 magnetization       3.0000000
-  FREE ENERGIE OG ION-ELECTRON-SYSTEM (eV)
+  FREE ENERGIE OF ION-ELECTRON SYSTEM (eV)
   ---------------------------------------------------
   free  energy   TOTEN  =      -351.00000000 eV
 
   energy  without entropy=     -350.99000000  energy(sigma->0) =     -350.99500000
  number of electron     200.0000000 magnetization       1.0000000
+
+ magnetization (x)
+
+# of ion       s       p       d       tot
+------------------------------------------
+    1        0.010   0.020   0.900   0.930
+    2       -0.001   0.030   0.000   0.029
+--------------------------------------------------
+tot          0.009   0.050   0.900   0.959
 
  reached required accuracy - stopping structural energy minimisation
  General timing and accounting informations for this job:

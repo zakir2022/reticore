@@ -17,7 +17,7 @@ molcalc     ORCA / Gaussian inputs and outputs, broadened spectra
 jobs        bundling jobs for a cluster and collecting results
 """
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 from .adsorbates import add_adsorbate
 from .che import free_energy_diagram, limiting_potential

@@ -1,6 +1,7 @@
 import json
 import warnings
 
+import numpy as np
 import pytest
 from ase import Atoms
 
@@ -71,3 +72,25 @@ def test_dimensionality_chain():
 def test_shells_monotonic(porphine, n):
     s = unwrapped_shells(porphine, 0, n)
     assert all(v <= n for v in s.values())
+
+
+def test_periodic_components_and_subset():
+    from reticore.graph import periodic_components
+
+    # 2D carbon sheet (graphene-like) plus an isolated molecule, plus a 1D metal chain
+    a = Atoms(
+        "C2",
+        scaled_positions=[(0, 0, 0.5), (1 / 3, 2 / 3, 0.5)],
+        cell=[[2.46, 0, 0], [-1.23, 2.13, 0], [0, 0, 15]],
+        pbc=True,
+    )
+    g = bond_graph(a)
+    comps = periodic_components(g)
+    assert len(comps) == 1 and comps[0].rank == 2
+    assert g.d is not None and np.allclose(g.d, 1.42, atol=0.01)
+    iso = periodic_components(g.subset(atoms_mask=[True, False]))
+    assert [c.rank for c in iso] == [0, 0]
+    chain = Atoms("Cu", positions=[(0, 0, 0)], cell=[2.5, 10, 10], pbc=True)
+    assert periodic_components(bond_graph(chain))[0].rank == 1
+    short = bond_graph(a).subset(bond_mask=bond_graph(a).d < 1.0)
+    assert len(short.i) == 0

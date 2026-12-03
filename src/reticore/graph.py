@@ -25,6 +25,27 @@ class BondGraph:
     i: np.ndarray
     j: np.ndarray
     S: np.ndarray
+    d: np.ndarray | None = None
+    """Bond lengths (angstrom), when known."""
+
+    def subset(self, atoms_mask=None, bond_mask=None) -> BondGraph:
+        """Graph keeping only bonds allowed by ``bond_mask`` and between atoms in ``atoms_mask``.
+
+        Atom numbering is unchanged, so excluded atoms simply become isolated.
+        """
+        keep = np.ones(len(self.i), bool)
+        if bond_mask is not None:
+            keep &= np.asarray(bond_mask, bool)
+        if atoms_mask is not None:
+            m = np.asarray(atoms_mask, bool)
+            keep &= m[self.i] & m[self.j]
+        return BondGraph(
+            self.natoms,
+            self.i[keep],
+            self.j[keep],
+            self.S[keep],
+            None if self.d is None else self.d[keep],
+        )
 
     def neighbors(self, index: int) -> list[tuple[int, tuple[int, int, int]]]:
         """``(j, image_offset)`` for each bond starting at ``index``."""
@@ -50,8 +71,8 @@ def bond_graph(
     helps for long metal-ligand bonds.
     """
     cutoffs = natural_cutoffs(atoms, mult=mult, **(extra or {}))
-    i, j, S = _ase_nl("ijS", atoms, cutoffs, self_interaction=False)
-    return BondGraph(len(atoms), i, j, S)
+    i, j, S, d = _ase_nl("ijSd", atoms, cutoffs, self_interaction=False)
+    return BondGraph(len(atoms), i, j, S, d)
 
 
 def connected_components(graph: BondGraph) -> list[list[int]]:
@@ -73,6 +94,59 @@ def connected_components(graph: BondGraph) -> list[list[int]]:
                     q.append(b)
         comps.append(sorted(comp))
     return comps
+
+
+@dataclass
+class PeriodicComponent:
+    indices: list[int]
+    rank: int
+    """Number of independent lattice directions the component extends along (0-3)."""
+    translations: np.ndarray
+    """Basis of the component's translation lattice (rows, integer cell units)."""
+
+
+def periodic_components(graph: BondGraph, atoms_mask=None) -> list[PeriodicComponent]:
+    """Connected components with their periodic dimensionality.
+
+    A breadth-first walk assigns each atom an image vector; reaching an atom
+    again with a different image reveals a lattice translation that the
+    component repeats along. The rank of those translations is the
+    component's dimensionality (Larsen et al., Phys. Rev. Mater. 3, 034003
+    (2019), at fixed bond cutoffs). Use :meth:`BondGraph.subset` to analyse a
+    sub-network, e.g. conjugated atoms only or metal chains only. Atoms
+    outside ``atoms_mask`` are skipped.
+    """
+    mask = np.ones(graph.natoms, bool) if atoms_mask is None else np.asarray(atoms_mask, bool)
+    nbrs: list[list[tuple[int, np.ndarray]]] = [[] for _ in range(graph.natoms)]
+    for a, b, off in zip(graph.i, graph.j, graph.S, strict=True):
+        nbrs[int(a)].append((int(b), np.asarray(off, int)))
+    image: dict[int, np.ndarray] = {}
+    out = []
+    for start in range(graph.natoms):
+        if not mask[start] or start in image:
+            continue
+        image[start] = np.zeros(3, int)
+        comp, trans, q = [start], [], deque([start])
+        while q:
+            a = q.popleft()
+            for b, off in nbrs[a]:
+                if not mask[b]:
+                    continue
+                img = image[a] + off
+                if b not in image:
+                    image[b] = img
+                    comp.append(b)
+                    q.append(b)
+                elif not np.array_equal(image[b], img):
+                    trans.append(img - image[b])
+        T = np.array(trans, float).reshape(-1, 3)
+        rank = int(np.linalg.matrix_rank(T)) if len(T) else 0
+        basis = np.zeros((0, 3))
+        if rank:
+            _, _, vt = np.linalg.svd(T)
+            basis = vt[:rank]
+        out.append(PeriodicComponent(sorted(comp), rank, basis))
+    return out
 
 
 def unwrapped_shells(

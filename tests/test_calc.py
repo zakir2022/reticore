@@ -105,6 +105,8 @@ def test_read_vasp(tmp_path):
     r = read_vasp(tmp_path)
     assert r.energy == pytest.approx(-350.995)
     assert r.converged and r.magnetization == pytest.approx(1.0)
+    assert r.magmoms == [0.93, 0.029]
+    assert r.version == "vasp.6.4.2" and r.n_ionic_steps == 2
     assert detect_code(tmp_path) == "vasp"
     assert read_vasp(tmp_path / "missing").messages == ["OUTCAR not found"]
 
@@ -113,6 +115,7 @@ def test_read_qe():
     r = read_qe(OUT / "pw.out")
     assert r.energy == pytest.approx(-500.1 * Ry)
     assert r.converged and r.magnetization == pytest.approx(1.0)
+    assert r.version == "v.7.2" and r.n_ionic_steps == 2
     assert detect_code(OUT / "pw.out") == "qe"
 
 
@@ -120,6 +123,7 @@ def test_read_cp2k(tmp_path):
     r = read_cp2k(OUT / "cp2k.out")
     assert r.energy == pytest.approx(-100.6 * Hartree)
     assert r.converged and not r.messages
+    assert r.version == "2024.1" and r.n_ionic_steps == 2
     shutil.copy(OUT / "cp2k.out", tmp_path / "cp2k.out")
     assert read_result(tmp_path, "cp2k").energy == pytest.approx(r.energy)
 

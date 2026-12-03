@@ -30,6 +30,10 @@ class CalcResult:
     atoms: Atoms | None = None
     max_force: float | None = None
     messages: list[str] = field(default_factory=list)
+    magmoms: list[float] | None = None
+    """Per-atom moments from the last projected table (VASP), in POSCAR order."""
+    version: str | None = None
+    n_ionic_steps: int | None = None
 
     def to_dict(self) -> dict:
         return {
@@ -40,6 +44,9 @@ class CalcResult:
             "magnetization": self.magnetization,
             "max_force": self.max_force,
             "formula": self.atoms.get_chemical_formula() if self.atoms is not None else None,
+            "magmoms": self.magmoms,
+            "version": self.version,
+            "n_ionic_steps": self.n_ionic_steps,
             "messages": self.messages,
         }
 
@@ -99,10 +106,32 @@ def read_vasp(directory: str | Path) -> CalcResult:
         res.magnetization = _f(
             _last(rf"number of electron\s+{_FLOAT}\s+magnetization\s+({_FLOAT})", text)
         )
+    res.version = _last(r"^\s*(vasp\.\S+)", text)
+    res.n_ionic_steps = len(re.findall(r"FREE ENERGIE OF ION-ELECTRON SYSTEM", text))
+    res.magmoms = _vasp_magmoms(text)
     res.atoms, res.max_force = _try_ase(outcar, "vasp-out")
     if res.atoms is None and (d / "CONTCAR").exists():
         res.atoms, _ = _try_ase(d / "CONTCAR", "vasp")
     return res
+
+
+def _vasp_magmoms(text: str) -> list[float] | None:
+    """Total column of the last ``magnetization (x)`` table (POSCAR order)."""
+    k = text.rfind("magnetization (x)")
+    if k < 0:
+        return None
+    moms = []
+    started = False
+    for line in text[k:].splitlines()[1:]:
+        if line.startswith("---"):
+            if started:
+                break
+            started = True
+            continue
+        parts = line.split()
+        if started and parts and parts[0].isdigit():
+            moms.append(float(parts[-1]))
+    return moms or None
 
 
 # --------------------------------------------------------------------------- QE
@@ -130,6 +159,8 @@ def read_qe(path: str | Path) -> CalcResult:
     if "JOB DONE" not in text:
         res.messages.append("run did not finish")
     res.magnetization = _f(_last(rf"total magnetization\s*=\s*({_FLOAT})", text))
+    res.version = _last(r"Program PWSCF (v\.\S+)", text)
+    res.n_ionic_steps = len(re.findall(r"^!\s+total energy", text, flags=re.M))
     res.atoms, res.max_force = _try_ase(p, "espresso-out")
     return res
 
@@ -147,6 +178,8 @@ def read_cp2k(path: str | Path) -> CalcResult:
     text = p.read_text(errors="replace")
     e = _last(rf"ENERGY\| Total FORCE_EVAL \( QS \) energy[^:]*:\s*({_FLOAT})", text)
     res.energy = None if e is None else _f(e) * Hartree
+    res.version = _last(r"CP2K version (\S+)", text)
+    res.n_ionic_steps = len(re.findall(r"ENERGY\| Total FORCE_EVAL", text))
     scf_bad = "SCF run NOT converged" in text
     run_type = _last(r"Run type\s+(\S+)", text) or ""
     if "GEO_OPT" in run_type or "CELL_OPT" in run_type or "OPTIMIZATION" in text:

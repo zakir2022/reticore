@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.1.1] - 2026-12-03
+
+### Added
+- `graph.periodic_components`: per-component periodic dimensionality (rank of
+  the translation lattice) for any sub-network; `BondGraph.d` bond lengths and
+  `BondGraph.subset(atoms_mask, bond_mask)`.
+- `CalcResult.magmoms` (VASP per-atom moments), `version` and `n_ionic_steps`
+  for all three periodic codes.
+
+### Changed
+- `io.validate` finds overlaps with a neighbour list instead of an N x N
+  distance matrix, so 10^4-atom cells are cheap.
+
 ## [0.1.0] - 2026-12-03
 
 First release, carved out of the metal-site workflow code and extended.

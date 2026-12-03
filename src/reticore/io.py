@@ -72,11 +72,13 @@ def validate(
         rep.errors.append("Periodic structure has a zero-volume cell")
         return rep
     if len(atoms) > 1:
-        d = atoms.get_all_distances(mic=periodic)
-        np.fill_diagonal(d, np.inf)
-        rep.min_distance = float(d.min())
-        if rep.min_distance < overlap:
-            n = int((np.triu(d, 1) < overlap).sum())
+        # neighbour list instead of an N x N matrix: fine for 10^4-atom cells
+        from ase.neighborlist import neighbor_list as _nl
+
+        i, j, dist = _nl("ijd", atoms, max(overlap, 3.0), self_interaction=False)
+        rep.min_distance = float(dist.min()) if len(dist) else float("inf")
+        n = int(((dist < overlap) & (i < j)).sum())
+        if n:
             rep.errors.append(
                 f"{n} overlapping atom pair(s), min distance {rep.min_distance:.2f} A"
             )
