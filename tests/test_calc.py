@@ -134,3 +134,83 @@ def test_unfinished_qe_not_converged(tmp_path):
     r = read_qe(tmp_path / "pw.out")
     assert not r.converged and "run did not finish" in r.messages
     assert np.isfinite(r.energy)
+
+
+# ---------------------------------------------------------------- QuantumATK
+def _run_atk(script, workdir):
+    import os
+
+    from tests.atk_mock import namespace
+
+    ns = namespace()
+    cwd = os.getcwd()
+    os.chdir(workdir)
+    try:
+        exec(compile(script.read_text(), str(script), "exec"), ns)
+    finally:
+        os.chdir(cwd)
+    return ns
+
+
+def test_write_atk_lcao_pbeu_runs_in_mock(tmp_path):
+    from ase.build import bulk
+
+    from reticore.calc import read_atk, read_result, write_inputs
+
+    a = bulk("FeO", "rocksalt", a=4.3)
+    d = write_inputs(
+        a, tmp_path / "job", "atk", metal_index=0, unpaired=4, ldau={"Fe": (2, 5.3)}, kpts=(4, 4, 4)
+    )
+    script = d / "atk.py"
+    text = script.read_text()
+    assert "'hubbard': {'Fe': 5.3}" in text and "'mode': 'lcao'" in text
+    assert "'scaled_spins': [0.9, 0.0]" in text
+    ns = _run_atk(script, d)
+    assert ns["result"]["converged"], ns["result"]["messages"]
+    r = read_result(d)
+    assert r.code == "atk" and r.energy == -123.4 and r.converged
+    assert r.magnetization == 1.0 and r.atoms.get_chemical_formula() == "FeO"
+    assert read_atk(d / "atk_result.json").energy == -123.4
+
+
+def test_write_atk_pw_hse_scf(tmp_path):
+    from ase.build import molecule
+
+    from reticore.calc import write_atk
+
+    p = write_atk(
+        molecule("H2O"),
+        tmp_path / "atk.py",
+        mode="pw",
+        functional="HSE06",
+        task="scf",
+        spin=False,
+        dispersion=False,
+    )
+    t = p.read_text()
+    assert "'functional': 'HSE06'" in t and "'periodic': False" in t
+    ns = _run_atk(p, tmp_path)
+    assert ns["result"]["energy_ev"] == -123.4
+
+
+def test_write_atk_rejects_bad_options(tmp_path):
+    from ase.build import molecule
+
+    from reticore.calc import write_atk
+
+    with pytest.raises(ValueError):
+        write_atk(molecule("H2O"), tmp_path / "a.py", mode="fd")
+    with pytest.raises(ValueError):
+        write_atk(molecule("H2O"), tmp_path / "a.py", functional="B3LYP")
+
+
+def test_atk_job_bundle(tmp_path):
+    from ase.build import bulk
+
+    from reticore.jobs import bundle, collect, make_job
+
+    j = make_job(tmp_path, "feo", bulk("FeO", "rocksalt", a=4.3), "atk", unpaired=4, metal_index=0)
+    bundle([j], tmp_path, scheduler="slurm")
+    assert "atkpython atk.py" in (tmp_path / "run_one.sh").read_text()
+    rows = collect(tmp_path)
+    assert rows[0]["code"] == "atk" and rows[0]["energy"] is None

@@ -1,4 +1,4 @@
-"""Periodic DFT input writers for VASP, Quantum ESPRESSO and CP2K.
+"""Periodic DFT input writers for VASP, Quantum ESPRESSO, CP2K and QuantumATK.
 
 The defaults are starting points for spin-polarised, dispersion-corrected
 single-site calculations. Review them for your system; in particular choose
@@ -294,10 +294,125 @@ def write_cp2k(
     return p
 
 
-WRITERS = {"vasp": write_vasp, "qe": write_qe, "cp2k": write_cp2k}
+# --------------------------------------------------------------------------- QuantumATK
+
+#: Defaults of the QuantumATK (atkpython) jobs.
+ATK_DEFAULTS = {
+    "basis": "Medium",  # BasisGGAPseudoDojo.Medium (LCAO)
+    "density_mesh_cutoff_ha": 105.0,  # LCAO real-space mesh
+    "pw_cutoff_ha": 40.0,  # plane-wave cutoff (PseudoDojo normal hint ~ 35-45 Ha)
+    "smearing_ev": 0.05,
+    "scf_tolerance": 1e-5,
+    "scf_max_steps": 200,
+    "scf_damping": 0.1,
+    "fmax": 0.03,
+    "max_steps": 300,
+}
+
+
+def _max_spin(symbol: str) -> float:
+    from ase.data import atomic_numbers
+
+    z = atomic_numbers[symbol]
+    if 21 <= z <= 30 or 39 <= z <= 48 or 72 <= z <= 80:
+        return 5.0
+    if 57 <= z <= 71 or 89 <= z <= 103:
+        return 7.0
+    return 1.0 if z <= 2 else 3.0
+
+
+def write_atk(
+    atoms: Atoms,
+    path: str | Path,
+    metal_index: int | None = None,
+    unpaired: int | None = None,
+    charge: int = 0,
+    kpts: tuple[int, int, int] | None = None,
+    magmoms: np.ndarray | list[float] | None = None,
+    ldau: dict[str, tuple[int, float]] | None = None,
+    mode: str = "lcao",
+    functional: str = "PBE",
+    task: str = "relax",
+    spin: bool = True,
+    dispersion: bool = True,
+    fixed: list[int] | None = None,
+    settings: dict | None = None,
+) -> Path:
+    """Write a QuantumATK job script (``atk.py``, run with ``atkpython``).
+
+    ``mode`` is ``"lcao"`` (default; PseudoDojo Medium basis, fast) or ``"pw"``
+    (plane waves). ``functional`` is ``"PBE"`` or ``"HSE06"``. ``task`` is
+    ``"relax"``, ``"cellrelax"`` or ``"scf"``. ``ldau`` maps elements to
+    ``(L, U_eff)`` and adds Dudarev-like DFT+U (``hubbard_term=Dual``) on their
+    d shell (LCAO). Initial moments: ``magmoms`` per atom, or ``unpaired`` on
+    ``metal_index`` (as for VASP); they become ``InitialSpin`` scaled spins.
+    QuantumATK has no ``NUPDOWN``: each spin state is started from its own
+    initial moments and ``atk_result.json`` reports the moment reached, so check
+    it. ``settings`` overrides :data:`ATK_DEFAULTS`.
+
+    The script writes ``atk_result.json``, which :func:`reticore.calc.read_atk`
+    reads.
+    """
+    import pprint
+
+    from ase.data import atomic_names
+
+    if mode not in ("lcao", "pw"):
+        raise ValueError("mode must be 'lcao' or 'pw'")
+    if task not in ("relax", "cellrelax", "scf"):
+        raise ValueError("task must be 'relax', 'cellrelax' or 'scf'")
+    if functional.upper() not in ("PBE", "HSE06"):
+        raise ValueError("functional must be 'PBE' or 'HSE06'")
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    syms = atoms.get_chemical_symbols()
+    if magmoms is not None:
+        mag = np.asarray(magmoms, float)
+    else:
+        mag = _magmoms(atoms, metal_index, unpaired)
+    scaled = [float(np.clip(m / _max_spin(s), -1.0, 1.0)) for s, m in zip(syms, mag, strict=True)]
+    periodic = bool(atoms.pbc.any())
+    cfg = dict(ATK_DEFAULTS)
+    cfg.update(settings or {})
+    hub = {el: float(u) for el, (_l, u) in (ldau or {}).items() if el in syms and u}
+    cfg.update(
+        symbols=syms,
+        element_names=[atomic_names[atoms.numbers[i]] for i in range(len(atoms))],
+        positions=[[round(float(x), 8) for x in r] for r in atoms.positions],
+        cell=[[round(float(x), 8) for x in v] for v in atoms.cell] if periodic else None,
+        periodic=periodic,
+        kpts=list(kpts or (kpoint_grid(atoms) if periodic else (1, 1, 1))),
+        mode=mode,
+        functional=functional.upper(),
+        task=task,
+        spin=bool(spin),
+        scaled_spins=scaled,
+        unpaired=unpaired,
+        hubbard=hub,
+        hubbard_shell_index={el: 3 for el in hub},
+        dispersion=bool(dispersion),
+        charge=int(charge),
+        fixed=sorted(int(i) for i in (fixed or [])),
+    )
+    from importlib import resources
+
+    runner = resources.files("reticore.calc").joinpath("atk_runner.txt").read_text()
+    head = (
+        "# QuantumATK job written by reticore. Run: atkpython atk.py > atk.log\n"
+        "# (or mpiexec -n N atkpython atk.py). Results: atk_result.json\n"
+        f"SETTINGS = {pprint.pformat(cfg, width=99, sort_dicts=False)}\n"
+        "SETTINGS['positions'] = __import__('numpy').array(SETTINGS['positions'])\n"
+        "SETTINGS['cell'] = SETTINGS['cell'] and __import__('numpy').array(SETTINGS['cell'])\n"
+        "SETTINGS['fixed'] = SETTINGS['fixed'] or []\n\n"
+    )
+    p.write_text(head + runner)
+    return p
+
+
+WRITERS = {"vasp": write_vasp, "qe": write_qe, "cp2k": write_cp2k, "atk": write_atk}
 
 #: File name each code's writer is given inside a job directory (VASP takes the directory).
-INPUT_NAMES = {"vasp": None, "qe": "pw.in", "cp2k": "cp2k.inp"}
+INPUT_NAMES = {"vasp": None, "qe": "pw.in", "cp2k": "cp2k.inp", "atk": "atk.py"}
 
 
 def write_inputs(atoms: Atoms, directory: str | Path, code: str, **kwargs) -> Path:

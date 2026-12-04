@@ -1,4 +1,4 @@
-"""Light output parsers for VASP, Quantum ESPRESSO and CP2K.
+"""Light output parsers for VASP, Quantum ESPRESSO, CP2K and QuantumATK.
 
 They read the final energy, a convergence flag and (where printed) the
 total magnetisation with plain regular expressions, so they also work on
@@ -196,7 +196,49 @@ def read_cp2k(path: str | Path) -> CalcResult:
     return res
 
 
-PARSERS = {"vasp": read_vasp, "qe": read_qe, "cp2k": read_cp2k}
+# --------------------------------------------------------------------------- QuantumATK
+
+
+def read_atk(path: str | Path) -> CalcResult:
+    """Parse a QuantumATK run written by :func:`reticore.calc.write_atk`.
+
+    ``path`` is the job directory or its ``atk_result.json`` (written by the
+    job script itself). Without the JSON, the last ``Total energy`` printed in
+    ``atk.log`` is used and the run counts as unfinished.
+    """
+    import json
+
+    p = Path(path)
+    d = p if p.is_dir() else p.parent
+    js = d / "atk_result.json" if p.is_dir() else p
+    res = CalcResult("atk", str(d), None, False)
+    if js.exists():
+        data = json.loads(js.read_text())
+        res.energy = data.get("energy_ev")
+        res.converged = bool(data.get("converged")) and res.energy is not None
+        res.magnetization = data.get("magnetization")
+        res.magmoms = data.get("magmoms")
+        res.max_force = data.get("max_force")
+        res.version = data.get("version")
+        res.messages += list(data.get("messages", []))
+        if data.get("positions") and data.get("symbols"):
+            cell = data.get("cell")
+            res.atoms = Atoms(
+                data["symbols"], positions=data["positions"], cell=cell, pbc=cell is not None
+            )
+        return res
+    log = d / "atk.log"
+    if not log.exists():
+        res.messages.append("atk_result.json and atk.log not found")
+        return res
+    text = log.read_text(errors="replace")
+    m = re.findall(rf"Total energy\s*=?\s*({_FLOAT})\s*eV", text, flags=re.I)
+    res.energy = _f(m[-1]) if m else None
+    res.messages.append("no atk_result.json: run did not finish")
+    return res
+
+
+PARSERS = {"vasp": read_vasp, "qe": read_qe, "cp2k": read_cp2k, "atk": read_atk}
 
 
 def detect_code(path: str | Path) -> str:
@@ -205,10 +247,14 @@ def detect_code(path: str | Path) -> str:
     if p.is_dir():
         if (p / "OUTCAR").exists() or (p / "INCAR").exists():
             return "vasp"
+        if (p / "atk.py").exists() or (p / "atk_result.json").exists():
+            return "atk"
         for name, code in (("pw.out", "qe"), ("cp2k.out", "cp2k")):
             if (p / name).exists():
                 return code
         raise ValueError(f"Cannot tell which code ran in {p}")
+    if p.name == "atk_result.json":
+        return "atk"
     head = p.read_text(errors="replace")[:20000]
     if "Program PWSCF" in head:
         return "qe"

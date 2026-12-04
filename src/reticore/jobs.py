@@ -46,6 +46,7 @@ DEFAULT_COMMANDS = {
     "vasp": "mpirun vasp_std > vasp.out 2>&1",
     "qe": "mpirun pw.x -in pw.in > pw.out 2>&1",
     "cp2k": "mpirun cp2k.psmp -i cp2k.inp -o cp2k.out",
+    "atk": 'mpiexec -n "${SLURM_NTASKS:-${NCPUS:-1}}" atkpython atk.py > atk.log 2>&1',
     "orca": '"$(command -v orca)" orca.inp > orca.out 2>&1',
     "gaussian": "g16 < gaussian.com > gaussian.log 2>&1",
     "gamess": 'rungms gamess.inp 00 "${NCPUS:-1}" > gamess.log 2>&1',
@@ -105,7 +106,7 @@ def make_job(
 ) -> Job:
     """Write inputs for one job under ``root/name`` and return its :class:`Job`.
 
-    Periodic codes (``vasp``, ``qe``, ``cp2k``) go through
+    Periodic codes (``vasp``, ``qe``, ``cp2k``, ``atk``) go through
     :func:`reticore.calc.write_inputs`; molecular codes (``orca``,
     ``gaussian``, ``gamess``) through :mod:`reticore.molcalc`. A ``structure.xyz`` and a
     ``provenance.json`` are written next to the inputs.
@@ -124,6 +125,64 @@ def make_job(
     rec = provenance(atoms, code=code, name=name, writer_kwargs=writer_kwargs, metadata=meta)
     (d / "provenance.json").write_text(json.dumps(rec, indent=2))
     return Job(name=name, code=code, directory=name, metadata=_jsonable(meta))
+
+
+def atk_smoke_jobs(root: str | Path) -> list[Job]:
+    """Three small QuantumATK jobs that exercise every feature the bundles use.
+
+    Run them once on a new QuantumATK installation (a few minutes each on a
+    few cores) and check ``atk_api.log`` and ``atk_result.json`` in each:
+
+    * ``smoke_lcao_pbeu``: rock-salt FeO, LCAO PBE+U-D3, spin, two relax steps.
+    * ``smoke_pw_pbe``: the same cell, plane-wave PBE, spin, SCF only.
+    * ``smoke_lcao_hse``: silicon, LCAO HSE06, SCF only.
+    """
+    from ase.build import bulk
+
+    feo = bulk("FeO", "rocksalt", a=4.33)
+    feo.positions[1] += [0.02, 0.0, 0.0]  # off equilibrium so the relax moves
+    si = bulk("Si", "diamond", a=5.43)
+    small = {"max_steps": 2, "density_mesh_cutoff_ha": 75.0, "pw_cutoff_ha": 30.0}
+    return [
+        make_job(
+            root,
+            "smoke_lcao_pbeu",
+            feo,
+            "atk",
+            metal_index=0,
+            unpaired=4,
+            ldau={"Fe": (2, 5.3)},
+            kpts=(3, 3, 3),
+            settings=small,
+            metadata={"smoke": True},
+        ),
+        make_job(
+            root,
+            "smoke_pw_pbe",
+            feo,
+            "atk",
+            metal_index=0,
+            unpaired=4,
+            mode="pw",
+            task="scf",
+            kpts=(3, 3, 3),
+            settings=small,
+            metadata={"smoke": True},
+        ),
+        make_job(
+            root,
+            "smoke_lcao_hse",
+            si,
+            "atk",
+            spin=False,
+            functional="HSE06",
+            task="scf",
+            dispersion=False,
+            kpts=(3, 3, 3),
+            settings=small,
+            metadata={"smoke": True},
+        ),
+    ]
 
 
 # --------------------------------------------------------------------------- bundling

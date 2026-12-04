@@ -4,9 +4,16 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.3.0] - 2026-12-04
 
 ### Added
+- QuantumATK back end: `calc.write_atk` writes a self-contained `atkpython`
+  job script (LCAO with the PseudoDojo Medium basis or plane waves; PBE or
+  HSE06; spin from `metal_index`/`unpaired`/`magmoms`; DFT+U from `ldau`; D3;
+  relax, cell relax or SCF) that saves `atk_result.json`, read by
+  `calc.read_atk`. `write_inputs`, `read_result`, `jobs.make_job` and job
+  bundles accept `code="atk"`. Version-dependent API calls try each known
+  spelling and log the one used; `jobs.atk_smoke_jobs` checks a new install.
 - `molcalc.write_gamess` / `read_gamess` / `read_gamess_geometry`: GAMESS-US
   inputs with in-line def2-SVP/def2-TZVP basis sets (H-Kr, shipped), D3(BJ),
   PCM, TD-DFT and delocalised-coordinate optimisations, for XMVB Cloud's

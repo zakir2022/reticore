@@ -106,3 +106,13 @@ def test_cli(tmp_path, capsys):
     out = tmp_path / "f.xyz"
     assert main(["carve", str(DATA / "porphine.cif"), "0", "-o", str(out), "--shells", "2"]) == 0
     assert out.exists()
+
+
+def test_atk_smoke_jobs(tmp_path):
+    from reticore.jobs import atk_smoke_jobs, bundle
+
+    jobs = atk_smoke_jobs(tmp_path)
+    assert [j.name for j in jobs] == ["smoke_lcao_pbeu", "smoke_pw_pbe", "smoke_lcao_hse"]
+    bundle(jobs, tmp_path, scheduler="slurm")
+    t = (tmp_path / "smoke_lcao_hse" / "atk.py").read_text()
+    assert "'functional': 'HSE06'" in t and "'max_steps': 2" in t
