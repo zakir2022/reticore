@@ -29,7 +29,6 @@ napoleon_numpy_docstring = True
 intersphinx_mapping = {
     "python": ("https://docs.python.org/3", None),
     "numpy": ("https://numpy.org/doc/stable", None),
-    "ase": ("https://ase-lib.org", None),
     "reticore": ("https://reticore.readthedocs.io/en/latest", None),
 }
 source_suffix = {".md": "markdown", ".rst": "restructuredtext"}
