@@ -51,6 +51,20 @@ def _element(symbol, name):
 
 
 # --------------------------------------------------------------------- structure
+if S.get("structure_from"):
+    # continue from an earlier step's relaxed structure (e.g. ../atk_relax/atk_result.json)
+    import os
+
+    if os.path.exists(S["structure_from"]):
+        with open(S["structure_from"]) as fh:
+            prev = json.load(fh)
+        if prev.get("positions") and prev.get("converged"):
+            S["positions"] = __import__("numpy").array(prev["positions"])
+            if prev.get("cell") is not None:
+                S["cell"] = __import__("numpy").array(prev["cell"])
+            print("[reticore] structure taken from " + S["structure_from"])
+        else:
+            raise RuntimeError(S["structure_from"] + " is not a converged run")
 elements = [_element(s, n) for s, n in zip(S["symbols"], S["element_names"])]
 coords = S["positions"] * Angstrom
 if S["periodic"]:
@@ -159,6 +173,28 @@ def _dispersion():
     )
 
 
+def _slab_poisson_solver():
+    """Slab along z: Neumann (zero field) at both vacuum ends, the QuantumATK
+    counterpart of a dipole correction. None for bulk or when unavailable."""
+    if not S.get("slab"):
+        return None
+    try:
+        return _first(
+            "slab Poisson solver (Neumann along z)",
+            lambda: MultigridSolver(boundary_conditions=[
+                [PeriodicBoundaryCondition(), PeriodicBoundaryCondition()],
+                [PeriodicBoundaryCondition(), PeriodicBoundaryCondition()],
+                [NeumannBoundaryCondition(), NeumannBoundaryCondition()]]),
+            lambda: MultigridSolver(boundary_conditions=[
+                [PeriodicBoundaryCondition, PeriodicBoundaryCondition],
+                [PeriodicBoundaryCondition, PeriodicBoundaryCondition],
+                [NeumannBoundaryCondition, NeumannBoundaryCondition]]),
+        )
+    except RuntimeError as e:
+        _log("no slab boundary conditions, running fully periodic: %s" % e)
+        return None
+
+
 def _calculator():
     disp = _dispersion()
     extra = {}
@@ -169,6 +205,9 @@ def _calculator():
         kw = dict(exchange_correlation=exchange_correlation, basis_set=basis_set,
                   numerical_accuracy_parameters=numerical_accuracy_parameters,
                   iteration_control_parameters=iteration_control_parameters, **extra)
+        solver = _slab_poisson_solver()
+        if solver is not None:
+            kw["poisson_solver"] = solver
         if disp is None:
             return LCAOCalculator(**kw)
         return _first("LCAO calculator with dispersion",
@@ -198,6 +237,55 @@ if initial_spin is not None:
 else:
     configuration.setCalculator(calculator)
 
+
+def _gap_from_bands(bs):
+    """Gap (eV), VBM and CBM relative to the Fermi level from a Bandstructure."""
+    spins = [Spin.Up, Spin.Down] if spin else [Spin.All]
+    vbm, cbm = -1e9, 1e9
+    for sp in spins:
+        try:
+            e = bs.evaluate(spin=sp).inUnitsOf(eV)
+        except Exception:
+            e = bs.evaluate().inUnitsOf(eV)
+        try:
+            ef = float(bs.fermiLevel(spin=sp).inUnitsOf(eV))
+        except Exception:
+            ef = float(bs.fermiLevel().inUnitsOf(eV))
+        for row in e:
+            for x in row:
+                x = float(x) - ef
+                if x <= 0.0:
+                    vbm = max(vbm, x)
+                else:
+                    cbm = min(cbm, x)
+    return cbm - vbm, vbm, cbm
+
+
+def _band_gap(cfg, result):
+    """Band gap on the SCF k-mesh plus any extra k-points (e.g. a band path)."""
+    kpts = S["band_gap_kpoints"]
+    try:
+        bs = _first(
+            "band structure on explicit k-points",
+            lambda: Bandstructure(configuration=cfg, kpoints=kpts, bands_above_fermi_level=8),
+            lambda: Bandstructure(cfg, kpoints=kpts),
+        )
+        gap, vbm, cbm = _gap_from_bands(bs)
+        result.update(band_gap_ev=gap, vbm_ev=vbm, cbm_ev=cbm, band_gap_method="eigenvalues")
+        nlsave("atk.hdf5", bs)
+        return
+    except Exception as e:
+        result["messages"].append("band structure: %s" % e)
+    try:
+        dos = DensityOfStates(cfg, kpoints=k_point_sampling)
+        result["band_gap_ev"] = _first("DOS band gap",
+                                       lambda: float(dos.bandGap().inUnitsOf(eV)),
+                                       lambda: float(dos.bandGap(spin=Spin.All).inUnitsOf(eV)))
+        result["band_gap_method"] = "dos"
+    except Exception as e:
+        result["messages"].append("band gap: %s" % e)
+
+
 # --------------------------------------------------------------------- run
 result = {"code": "atk", "settings": {k: v for k, v in S.items() if k not in ("positions", "cell")},
           "converged": False, "energy_ev": None, "messages": []}
@@ -223,6 +311,16 @@ try:
         if task == "cellrelax":
             kwargs["max_stress"] = 0.1 * GPa
             kwargs.pop("disable_stress")
+            if S.get("slab"):
+                # in-plane cell only: keep the vacuum (c axis) fixed
+                try:
+                    constraints = constraints + [_first(
+                        "fixed c axis (FixStrain)",
+                        lambda: FixStrain(x=False, y=False, z=True),
+                        lambda: FixStrain(False, False, True))]
+                    kwargs["constraints"] = constraints
+                except RuntimeError as e:
+                    _log("cannot fix the c axis, the vacuum may change: %s" % e)
         configuration = _first("OptimizeGeometry",
                                lambda: OptimizeGeometry(configuration, **kwargs),
                                lambda: OptimizeGeometry(configuration, **{
@@ -250,6 +348,8 @@ try:
             result["magnetization"] = sum(mom)
         except Exception as e:
             result["messages"].append("moments: %s" % e)
+    if S.get("band_gap"):
+        _band_gap(configuration, result)
     pos = configuration.cartesianCoordinates().inUnitsOf(Angstrom)
     result["positions"] = [[float(x) for x in p] for p in pos]
     if S["periodic"]:

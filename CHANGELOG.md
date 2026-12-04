@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.3.1] - 2026-12-04
+
+### Added
+- `write_atk(band_gap=True, gap_kpoints=...)`: band structure on the SCF mesh
+  plus extra k-points (DOS fallback) gives `band_gap_ev`, `vbm_ev` and `cbm_ev`
+  in `atk_result.json`.
+- `write_atk(structure_from=...)`: start from the converged structure of an
+  earlier job (e.g. HSE06 single point after a PBE relaxation).
+- `write_atk(slab=True)`: Neumann boundary conditions at both vacuum ends
+  (LCAO; QuantumATK's counterpart of a dipole correction) and, for
+  `task="cellrelax"`, a fixed c axis so only the in-plane cell relaxes.
+
 ## [0.3.0] - 2026-12-04
 
 ### Added

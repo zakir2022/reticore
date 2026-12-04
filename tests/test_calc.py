@@ -214,3 +214,67 @@ def test_atk_job_bundle(tmp_path):
     assert "atkpython atk.py" in (tmp_path / "run_one.sh").read_text()
     rows = collect(tmp_path)
     assert rows[0]["code"] == "atk" and rows[0]["energy"] is None
+
+
+def test_write_atk_band_gap(tmp_path):
+    from ase.build import bulk
+
+    from reticore.calc import write_atk
+
+    p = write_atk(
+        bulk("Si", "diamond", a=5.43),
+        tmp_path / "atk.py",
+        functional="HSE06",
+        task="scf",
+        spin=False,
+        kpts=(2, 2, 2),
+        band_gap=True,
+        gap_kpoints=[[0.5, 0.0, 0.0]],
+    )
+    assert "'band_gap': True" in p.read_text()
+    ns = _run_atk(p, tmp_path)
+    r = ns["result"]
+    assert r["band_gap_ev"] == pytest.approx(1.5) and r["vbm_ev"] == pytest.approx(-0.2)
+
+
+def test_write_atk_structure_from(tmp_path):
+    import json
+
+    from ase.build import bulk
+
+    from reticore.calc import write_atk
+
+    (tmp_path / "relax").mkdir()
+    (tmp_path / "relax" / "atk_result.json").write_text(
+        json.dumps(
+            {
+                "converged": True,
+                "positions": [[0, 0, 0], [1.4, 1.4, 1.4]],
+                "cell": [[0, 2.8, 2.8], [2.8, 0, 2.8], [2.8, 2.8, 0]],
+            }
+        )
+    )
+    p = write_atk(
+        bulk("Si", "diamond", a=5.43),
+        tmp_path / "hse" / "atk.py",
+        task="scf",
+        spin=False,
+        structure_from="../relax/atk_result.json",
+    )
+    ns = _run_atk(p, tmp_path / "hse")
+    assert ns["result"]["positions"][1] == [1.4, 1.4, 1.4]
+
+
+def test_write_atk_slab_cellrelax(tmp_path):
+    from ase.build import graphene
+
+    from reticore.calc import write_atk
+    from tests.atk_mock import Any_
+
+    g = graphene(vacuum=8.0)
+    p = write_atk(g, tmp_path / "atk.py", task="cellrelax", spin=False, kpts=(6, 6, 1), slab=True)
+    assert "'slab': True" in p.read_text()
+    _run_atk(p, tmp_path)
+    assert ("FixStrain", {"x": False, "y": False, "z": True}) in Any_.calls
+    solver = [k for n, k in Any_.calls if n == "LCAOCalculator"]
+    assert any("poisson_solver" in k for k in solver)

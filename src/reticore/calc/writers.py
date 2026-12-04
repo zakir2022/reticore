@@ -321,6 +321,21 @@ def _max_spin(symbol: str) -> float:
     return 1.0 if z <= 2 else 3.0
 
 
+def _gap_kpoints(atoms: Atoms, kpts, extra) -> list[list[float]]:
+    """Gamma-centred mesh points (fractional) plus ``extra`` k-points."""
+    k = kpts or (kpoint_grid(atoms) if atoms.pbc.any() else (1, 1, 1))
+    axes = [np.arange(n) / n for n in k]
+    pts = [
+        [round(float(a), 6), round(float(b), 6), round(float(c), 6)]
+        for a in axes[0]
+        for b in axes[1]
+        for c in axes[2]
+    ]
+    if extra is not None:
+        pts += [[round(float(x), 6) for x in q] for q in np.asarray(extra, float)]
+    return pts
+
+
 def write_atk(
     atoms: Atoms,
     path: str | Path,
@@ -337,6 +352,10 @@ def write_atk(
     dispersion: bool = True,
     fixed: list[int] | None = None,
     settings: dict | None = None,
+    band_gap: bool = False,
+    gap_kpoints: np.ndarray | list | None = None,
+    structure_from: str | None = None,
+    slab: bool = False,
 ) -> Path:
     """Write a QuantumATK job script (``atk.py``, run with ``atkpython``).
 
@@ -348,7 +367,16 @@ def write_atk(
     ``metal_index`` (as for VASP); they become ``InitialSpin`` scaled spins.
     QuantumATK has no ``NUPDOWN``: each spin state is started from its own
     initial moments and ``atk_result.json`` reports the moment reached, so check
-    it. ``settings`` overrides :data:`ATK_DEFAULTS`.
+    it. ``settings`` overrides :data:`ATK_DEFAULTS`. ``band_gap`` also
+    evaluates the bands on the SCF k-mesh plus ``gap_kpoints`` (fractional,
+    e.g. a band path) and stores the gap, VBM and CBM (eV, relative to the
+    Fermi level) in ``atk_result.json``. ``structure_from`` names an earlier
+    job's ``atk_result.json`` (relative to the job folder) whose converged
+    structure replaces ``atoms`` at run time, so steps can be chained.
+    ``slab=True`` (vacuum along z) uses Neumann boundary conditions at both
+    vacuum ends in LCAO (QuantumATK's counterpart of a dipole correction) and,
+    with ``task="cellrelax"``, keeps the c axis fixed so only the in-plane cell
+    relaxes.
 
     The script writes ``atk_result.json``, which :func:`reticore.calc.read_atk`
     reads.
@@ -393,6 +421,10 @@ def write_atk(
         dispersion=bool(dispersion),
         charge=int(charge),
         fixed=sorted(int(i) for i in (fixed or [])),
+        band_gap=bool(band_gap),
+        structure_from=structure_from,
+        slab=bool(slab),
+        band_gap_kpoints=_gap_kpoints(atoms, kpts, gap_kpoints) if band_gap else None,
     )
     from importlib import resources
 

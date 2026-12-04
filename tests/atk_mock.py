@@ -36,7 +36,7 @@ class Any_:
         Any_.calls.append((type(self).__name__, k))
 
     def __call__(self, *a, **k):
-        return Any_(*a, **k)
+        return type(self)(*a, **k)
 
     def __getattr__(self, name):
         return Any_()
@@ -100,6 +100,19 @@ class _Eval:
         return Q(-123.4) if self.kind == "E" else Q(np.full((n, 3), 0.01))
 
 
+class _Bands:
+    def __init__(self, configuration=None, kpoints=None, **k):
+        self.n = len(kpoints)
+
+    def evaluate(self, spin=None):
+        import numpy as np
+
+        return Q(np.tile([-1.0, -0.2, 1.3, 2.0], (self.n, 1)))
+
+    def fermiLevel(self, spin=None):
+        return Q(0.0)
+
+
 class _Mulliken:
     def __init__(self, cfg):
         self.n = len(cfg.elements)
@@ -124,7 +137,8 @@ def namespace() -> dict:
         "TotalEnergy": lambda c: _Eval(c, "E"),
         "Forces": lambda c: _Eval(c, "F"),
         "MullikenPopulation": _Mulliken,
-        "Spin": type("Spin", (), {"Up": "up", "Down": "down"}),
+        "Bandstructure": _Bands,
+        "Spin": type("Spin", (), {"Up": "up", "Down": "down", "All": "all"}),
         "OptimizeGeometry": lambda c, **k: c,
         "createLocalDFTUBasisSet": lambda configuration, basis_set, shell_indices, atom_u_values: (
             configuration,
@@ -156,6 +170,10 @@ def namespace() -> dict:
         "InitialSpin",
         "FixAtomConstraints",
         "LBFGS",
+        "FixStrain",
+        "MultigridSolver",
+        "PeriodicBoundaryCondition",
+        "NeumannBoundaryCondition",
     ):
         ns[name] = type(name, (Any_,), {})()
     return ns
