@@ -10,7 +10,7 @@ readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
-authors = [{ name = "Zakir Ullah", email = "zakir@cnu.ac.kr" }]
+authors = [{ name = "Zakir Ullah", email = "azazay1@gmail.com" }]
 keywords = ["COF", "MOF", "MXene", "DFT", "electrocatalysis", "ASE", "computational hydrogen electrode"]
 classifiers = [
   "Development Status :: 3 - Alpha",
