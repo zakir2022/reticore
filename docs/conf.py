@@ -29,7 +29,7 @@ napoleon_numpy_docstring = True
 intersphinx_mapping = {
     "python": ("https://docs.python.org/3", None),
     "numpy": ("https://numpy.org/doc/stable", None),
-    "ase": ("https://wiki.fysik.dtu.dk/ase", None),
+    "ase": ("https://ase-lib.org", None),
 }
 source_suffix = {".md": "markdown", ".rst": "restructuredtext"}
 exclude_patterns = ["_build", "manual-template"]
