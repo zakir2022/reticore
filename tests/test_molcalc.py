@@ -128,3 +128,13 @@ def test_read_gamess_opt():
     atoms = read_gamess_geometry(path)
     assert atoms.get_chemical_symbols() == ["O", "H", "H"]
     assert atoms.positions[1][1] == pytest.approx(0.7632)
+
+
+def test_write_gamess_pcm_radius_for_metals(tmp_path):
+    from ase import Atoms
+
+    from reticore.molcalc import write_gamess
+
+    zn = Atoms("ZnClH", positions=[[0, 0, 0], [2.2, 0, 0], [3.5, 0, 0]])
+    text = write_gamess(zn, tmp_path / "zn.inp", solvent="toluene").read_text()
+    assert " $PCMCAV RIN(1)=1.3815 $END" in text

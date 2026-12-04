@@ -66,6 +66,33 @@ class MolResult:
         }
 
 
+#: Elements in GAMESS's default ``$PCMCAV RADII=VANDW`` table; any other atom has radius 0
+#: and stops the run ("PCM SPHERE(S) MUST HAVE A POSITIVE RADIUS").
+GAMESS_VANDW = frozenset(
+    "H He B C N O F Ne Na Al Si P S Cl Ar K As Se Br Kr Rb Sb Te I Cs Bi".split()
+)
+
+#: Radii (A) for the rest of H-Kr: UFF radii (x/2), as Gaussian uses for PCM. GAMESS scales them
+#: by ALPHA (1.2) like the tabulated ones.
+GAMESS_EXTRA_RADII = {
+    "Li": 1.2255, "Be": 1.3725, "Mg": 1.5105, "Ca": 1.6995, "Sc": 1.6475, "Ti": 1.5875,
+    "V": 1.572, "Cr": 1.5115, "Mn": 1.4805, "Fe": 1.456, "Co": 1.436, "Ni": 1.417,
+    "Cu": 1.7475, "Zn": 1.3815, "Ga": 1.9255, "Ge": 1.8355,
+}  # fmt: skip
+
+
+def gamess_pcm_radii(symbols) -> list[str]:
+    """``RIN(i)=r`` items for ``$PCMCAV``: explicit radii for atoms missing from the VANDW table."""
+    out = []
+    for i, s in enumerate(symbols, start=1):
+        if s in GAMESS_VANDW:
+            continue
+        if s not in GAMESS_EXTRA_RADII:
+            raise ValueError(f"no PCM radius for {s}; pass a gas-phase calculation or add one")
+        out.append(f"RIN({i})={GAMESS_EXTRA_RADII[s]}")
+    return out
+
+
 def _coords(atoms: Atoms) -> str:
     return "\n".join(f"{a.symbol:<3s} {a.x:14.8f} {a.y:14.8f} {a.z:14.8f}" for a in atoms)
 
@@ -392,6 +419,9 @@ def write_gamess(
     if solvent and not (tddft is not None and scftyp == "UHF"):
         solv = GAMESS_SOLVENTS.get(solvent.lower(), solvent.upper())
         lines += _gamess_group("PCM", [f"SOLVNT={solv}"])
+        rin = gamess_pcm_radii(syms)
+        if rin:
+            lines += _gamess_group("PCMCAV", rin)
     lines += [" $DATA", title[:70], "C1"]
     for s, pos in zip(syms, atoms.positions, strict=True):
         z = float(atoms.numbers[syms.index(s)])

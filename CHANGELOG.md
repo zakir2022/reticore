@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- `molcalc.write_gamess` with a solvent now gives metal atoms explicit PCM
+  radii (`$PCMCAV RIN`); GAMESS's default VANDW table has none for transition
+  metals and stops with "PCM SPHERE(S) MUST HAVE A POSITIVE RADIUS".
+
 ## [0.3.1] - 2026-12-04
 
 ### Added
