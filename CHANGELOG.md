@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- `molcalc.write_gamess` / `read_gamess` / `read_gamess_geometry`: GAMESS-US
+  inputs with in-line def2-SVP/def2-TZVP basis sets (H-Kr, shipped), D3(BJ),
+  PCM, TD-DFT and delocalised-coordinate optimisations, for XMVB Cloud's
+  XEDA(GAMESS) job type. `jobs.make_job(..., code="gamess")` and `collect`
+  support it.
+
 ## [0.2.2] - 2026-12-03
 
 ### Added

@@ -84,3 +84,47 @@ def test_spectrum_peaks_at_bright_state():
     x, y = spectrum(r.excitations, fwhm_ev=0.2)
     assert x[np.argmax(y)] == pytest.approx(414, abs=3)
     assert r.to_dict()["excitations"][1]["f_osc"] == pytest.approx(1.23456789)
+
+
+# ---------------------------------------------------------------- GAMESS
+def test_write_gamess_inline_basis(tmp_path):
+    from ase.build import molecule
+
+    from reticore.molcalc import write_gamess
+
+    t = write_gamess(molecule("H2O"), tmp_path / "g.inp", opt=True, solvent="water").read_text()
+    assert "RUNTYP=OPTIMIZE" in t and "SCFTYP=RHF" in t and "IDCVER=4" in t
+    assert "SOLVNT=WATER" in t and "DLC=.TRUE." in t and "\nC1\n" in t
+    assert t.count("0.12194962") == 2  # def2-SVP H shell on both H
+    assert all(len(ln) <= 80 for ln in t.splitlines())
+
+
+def test_write_gamess_uhf_td_has_no_pcm(tmp_path):
+    from ase import Atoms
+
+    from reticore.molcalc import write_gamess
+
+    a = Atoms("Cu", positions=[[0, 0, 0]])
+    t = write_gamess(a, tmp_path / "g.inp", multiplicity=2, tddft=5, solvent="water").read_text()
+    assert "SCFTYP=UHF" in t and "TDDFT=EXCITE" in t and "$PCM" not in t
+
+
+def test_write_gamess_rejects_heavy_elements(tmp_path):
+    from ase import Atoms
+
+    from reticore.molcalc import write_gamess
+
+    with pytest.raises(ValueError, match="H-Kr"):
+        write_gamess(Atoms("Pd", positions=[[0, 0, 0]]), tmp_path / "x.inp")
+
+
+def test_read_gamess_opt():
+    from reticore.molcalc import read_gamess, read_gamess_geometry
+
+    path = DATA / "gamess_opt_h2o.log"
+    r = read_gamess(path)
+    assert r.converged and r.program == "gamess"
+    assert r.energy == pytest.approx(-76.41 * Hartree)
+    atoms = read_gamess_geometry(path)
+    assert atoms.get_chemical_symbols() == ["O", "H", "H"]
+    assert atoms.positions[1][1] == pytest.approx(0.7632)

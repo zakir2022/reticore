@@ -32,7 +32,14 @@ from ase import Atoms
 from .calc.parsers import read_result
 from .calc.writers import write_inputs
 from .io import _jsonable, provenance
-from .molcalc import read_gaussian, read_orca, write_gaussian, write_orca
+from .molcalc import (
+    read_gamess,
+    read_gaussian,
+    read_orca,
+    write_gamess,
+    write_gaussian,
+    write_orca,
+)
 
 #: Default launch command per code, run inside the job directory.
 DEFAULT_COMMANDS = {
@@ -41,10 +48,13 @@ DEFAULT_COMMANDS = {
     "cp2k": "mpirun cp2k.psmp -i cp2k.inp -o cp2k.out",
     "orca": '"$(command -v orca)" orca.inp > orca.out 2>&1',
     "gaussian": "g16 < gaussian.com > gaussian.log 2>&1",
+    "gamess": 'rungms gamess.inp 00 "${NCPUS:-1}" > gamess.log 2>&1',
 }
 
-MOLECULAR_INPUTS = {"orca": "orca.inp", "gaussian": "gaussian.com"}
-MOLECULAR_OUTPUTS = {"orca": "orca.out", "gaussian": "gaussian.log"}
+MOLECULAR_INPUTS = {"orca": "orca.inp", "gaussian": "gaussian.com", "gamess": "gamess.inp"}
+MOLECULAR_OUTPUTS = {"orca": "orca.out", "gaussian": "gaussian.log", "gamess": "gamess.log"}
+MOLECULAR_WRITERS = {"orca": write_orca, "gaussian": write_gaussian, "gamess": write_gamess}
+MOLECULAR_READERS = {"orca": read_orca, "gaussian": read_gaussian, "gamess": read_gamess}
 CODES = set(DEFAULT_COMMANDS)
 
 
@@ -97,7 +107,7 @@ def make_job(
 
     Periodic codes (``vasp``, ``qe``, ``cp2k``) go through
     :func:`reticore.calc.write_inputs`; molecular codes (``orca``,
-    ``gaussian``) through :mod:`reticore.molcalc`. A ``structure.xyz`` and a
+    ``gaussian``, ``gamess``) through :mod:`reticore.molcalc`. A ``structure.xyz`` and a
     ``provenance.json`` are written next to the inputs.
     """
     from ase.io import write
@@ -106,8 +116,7 @@ def make_job(
     d = Path(root) / name
     d.mkdir(parents=True, exist_ok=True)
     if code in MOLECULAR_INPUTS:
-        fn = write_orca if code == "orca" else write_gaussian
-        fn(atoms, d / MOLECULAR_INPUTS[code], **writer_kwargs)
+        MOLECULAR_WRITERS[code](atoms, d / MOLECULAR_INPUTS[code], **writer_kwargs)
     else:
         write_inputs(atoms, d, code, **writer_kwargs)
     write(d / "structure.xyz", atoms, format="extxyz")
@@ -252,7 +261,7 @@ def collect(root: str | Path, write: bool = True) -> list[dict]:
         try:
             if job.code in MOLECULAR_OUTPUTS:
                 out = d / MOLECULAR_OUTPUTS[job.code]
-                r = (read_orca if job.code == "orca" else read_gaussian)(out)
+                r = MOLECULAR_READERS[job.code](out)
                 row.update(
                     energy=r.energy,
                     converged=r.converged,

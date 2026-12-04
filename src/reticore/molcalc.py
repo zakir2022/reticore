@@ -278,6 +278,188 @@ def read_gaussian(path: str | Path) -> MolResult:
     return res
 
 
+# --------------------------------------------------------------------------- GAMESS
+
+#: GAMESS ``$PCM SOLVNT`` names by common solvent name.
+GAMESS_SOLVENTS = {
+    "water": "WATER", "methanol": "CH3OH", "ethanol": "C2H5OH", "chloroform": "CHCL3",
+    "ch2cl2": "CH2CL2", "dichloromethane": "CH2CL2", "benzene": "BENZENE",
+    "toluene": "TOLUENE", "chlorobenzene": "CLBENZ", "thf": "THF", "dmso": "DMSO",
+    "acetone": "ACETONE", "heptane": "NEPTANE", "acetonitrile": "ACETNTRL",
+}  # fmt: skip
+
+_GAMESS_DFTTYP = {"CAM-B3LYP": "CAMB3LYP", "M06-2X": "M062X", "WB97X-D": "WB97XD"}
+GAMESS_BASIS_SETS = ("def2-SVP", "def2-TZVP")
+
+
+def _gamess_basis(name: str) -> dict[str, str]:
+    """Element symbol -> GAMESS shell cards of a shipped all-electron def2 set (H-Kr)."""
+    from importlib import resources
+
+    from ase.data import chemical_symbols
+
+    key = name.lower()
+    if key not in {b.lower() for b in GAMESS_BASIS_SETS}:
+        raise ValueError(f"basis {name!r} is not shipped; choose from {GAMESS_BASIS_SETS}")
+    text = resources.files("reticore.data").joinpath("gamess_basis", f"{key}.txt").read_text()
+    out: dict[str, str] = {}
+    blocks = [b for b in re.split(r"\n\s*\n", text.strip())]
+    lines0 = [ln for ln in blocks[0].splitlines() if not ln.startswith("!")]
+    blocks[0] = "\n".join(lines0)
+    # the file lists H-Kr in order
+    for z, block in enumerate(blocks, start=1):
+        lines = block.splitlines()
+        out[chemical_symbols[z]] = "\n".join(lines[1:])
+    return out
+
+
+def _gamess_group(name: str, items: Sequence[str]) -> list[str]:
+    lines, cur = [], f" ${name}"
+    for it in items:
+        if len(cur) + 1 + len(it) > 72:
+            lines.append(cur)
+            cur = "   " + it
+        else:
+            cur += " " + it
+    lines.append(cur + " $END")
+    return lines
+
+
+def write_gamess(
+    atoms: Atoms,
+    path: str | Path,
+    charge: int = 0,
+    multiplicity: int = 1,
+    method: str = "B3LYP",
+    basis: str = "def2-SVP",
+    opt: bool = False,
+    tddft: int | Mapping[str, object] | None = None,
+    dispersion: bool = True,
+    solvent: str | None = None,
+    mwords: int = 250,
+    title: str = "reticore",
+    nstep: int = 300,
+) -> Path:
+    """Write a GAMESS-US input (for example for XMVB Cloud's XEDA(GAMESS) job type).
+
+    The def2-SVP or def2-TZVP basis (H-Kr, shipped with reticore) is written in
+    line, atom by atom, with ``ISPHER=1``, so any GAMESS version works.
+    Symmetry is off (``C1``). Open shells use UHF. ``opt`` optimises in
+    delocalised internal coordinates. ``dispersion`` adds D3(BJ)
+    (``IDCVER=4``). ``tddft`` adds full TD-DFT with that many states; GAMESS
+    has no PCM for UHF TD-DFT, so ``solvent`` is dropped there. ``mwords`` is
+    replicated memory per core in megawords (8 MB each).
+    """
+    _check_mult(atoms, charge, multiplicity)
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    lib = _gamess_basis(basis)
+    syms = atoms.get_chemical_symbols()
+    missing = sorted(set(syms) - set(lib))
+    if missing:
+        raise ValueError(f"{basis} is shipped for H-Kr only; no basis for {missing}")
+    scftyp = "RHF" if multiplicity == 1 else "UHF"
+    runtyp = "OPTIMIZE" if opt else "ENERGY"
+    dft = _GAMESS_DFTTYP.get(method.upper(), method.upper())
+    contrl = [f"SCFTYP={scftyp}", f"RUNTYP={runtyp}", f"DFTTYP={dft}"]
+    if tddft is not None:
+        contrl.append("TDDFT=EXCITE")
+    contrl += [f"ICHARG={charge}", f"MULT={multiplicity}", "ISPHER=1", "MAXIT=200"]
+    if opt and len(atoms) > 2:
+        contrl.append(f"NZVAR={3 * len(atoms) - 6}")
+    lines = [f"! {title}"]
+    lines += _gamess_group("CONTRL", contrl)
+    lines += _gamess_group("SYSTEM", [f"MWORDS={mwords}", "MEMDDI=0"])
+    lines += _gamess_group("SCF", ["DIRSCF=.TRUE.", "DIIS=.TRUE.", "SOSCF=.FALSE.", "DAMP=.TRUE."])
+    if dispersion:
+        lines += _gamess_group("DFT", ["DC=.TRUE.", "IDCVER=4"])
+    if opt:
+        if len(atoms) > 2:
+            lines += _gamess_group("ZMAT", ["DLC=.TRUE.", "AUTO=.TRUE."])
+        lines += _gamess_group("STATPT", [f"NSTEP={nstep}", "OPTTOL=1.0E-4"])
+    if tddft is not None:
+        o = (
+            {"NSTATE": tddft}
+            if isinstance(tddft, int)
+            else {k.upper(): v for k, v in tddft.items()}
+        )
+        o.setdefault("TAMMD", False)
+        items = [
+            f"{k}={('.TRUE.' if v else '.FALSE.') if isinstance(v, bool) else v}"
+            for k, v in o.items()
+        ]
+        lines += _gamess_group("TDDFT", items)
+    if solvent and not (tddft is not None and scftyp == "UHF"):
+        solv = GAMESS_SOLVENTS.get(solvent.lower(), solvent.upper())
+        lines += _gamess_group("PCM", [f"SOLVNT={solv}"])
+    lines += [" $DATA", title[:70], "C1"]
+    for s, pos in zip(syms, atoms.positions, strict=True):
+        z = float(atoms.numbers[syms.index(s)])
+        lines.append(f"{s:2s} {z:5.1f} {pos[0]:14.8f} {pos[1]:14.8f} {pos[2]:14.8f}")
+        lines.append(lib[s])
+        lines.append("")
+    lines.append(" $END")
+    p.write_text("\n".join(lines) + "\n")
+    return p
+
+
+def read_gamess(path: str | Path) -> MolResult:
+    """Parse a GAMESS-US log: final SCF energy (eV), convergence, last geometry.
+
+    ``converged`` means normal termination and, for optimisations, a located
+    equilibrium geometry. For UHF runs the last ``S-SQUARED`` is reported in
+    ``messages`` so spin contamination can be checked.
+    """
+    p = Path(path)
+    text = p.read_text(errors="replace")
+    e = None
+    for m in re.finditer(rf"FINAL \S+ ENERGY IS\s+({_FLOAT})", text):
+        e = float(m.group(1)) * Hartree
+    normal = "TERMINATED NORMALLY" in text
+    is_opt = "RUNTYP=OPTIMIZE" in text.upper() or "EQUILIBRIUM GEOMETRY" in text
+    converged = normal and (not is_opt or "EQUILIBRIUM GEOMETRY LOCATED" in text)
+    res = MolResult("gamess", str(p), e, converged)
+    if not normal:
+        res.messages.append("GAMESS did not terminate normally")
+    if is_opt and "EQUILIBRIUM GEOMETRY LOCATED" not in text:
+        res.messages.append("optimisation not converged")
+    if "SCF IS UNCONVERGED" in text or "SCF DID NOT CONVERGE" in text:
+        res.messages.append("SCF not converged")
+    s2 = re.findall(rf"S-SQUARED\s*=\s*({_FLOAT})", text)
+    if s2:
+        res.messages.append(f"<S^2> = {float(s2[-1]):.3f}")
+    return res
+
+
+def read_gamess_geometry(path: str | Path) -> Atoms:
+    """Last geometry printed in a GAMESS log (the optimised one after OPTIMIZE)."""
+    from ase.data import chemical_symbols
+    from ase.units import Bohr
+
+    lines = Path(path).read_text(errors="replace").splitlines()
+    ang = [i for i, ln in enumerate(lines) if "COORDINATES OF ALL ATOMS ARE (ANGS)" in ln]
+    if ang:
+        i, scale = ang[-1] + 3, 1.0
+    else:
+        b = [i for i, ln in enumerate(lines) if re.search(r"ATOMIC\s+COORDINATES \(BOHR\)", ln)]
+        if not b:
+            raise ValueError(f"no geometry in {path}")
+        i, scale = b[-1] + 2, Bohr
+    row = re.compile(rf"^\s*\S+\s+(\d+\.\d*)\s+({_FLOAT})\s+({_FLOAT})\s+({_FLOAT})\s*$")
+    syms, pos = [], []
+    while i < len(lines):
+        m = row.match(lines[i])
+        if not m:
+            if syms:
+                break
+            i += 1
+            continue
+        syms.append(chemical_symbols[int(round(float(m.group(1))))])
+        pos.append([float(m.group(k)) * scale for k in (2, 3, 4)])
+        i += 1
+    return Atoms(syms, positions=pos)
+
+
 # --------------------------------------------------------------------------- spectra
 
 

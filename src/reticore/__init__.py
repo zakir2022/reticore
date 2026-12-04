@@ -13,7 +13,7 @@ reactions   reaction pathways (HER, CO2RR, NO3RR, cycloaddition)
 che         computational hydrogen electrode free energies
 calc        VASP / QE / CP2K inputs, output parsers, ML-potential relaxations
 cluster     carving capped fragments from periodic cells
-molcalc     ORCA / Gaussian inputs and outputs, broadened spectra
+molcalc     ORCA / Gaussian / GAMESS inputs and outputs, broadened spectra
 jobs        bundling jobs for a cluster and collecting results
 protocol    frozen, hashable DFT protocols (functional, U, dispersion, cutoffs)
 interface   coincidence-lattice search and strain split for 2D heterostructures
