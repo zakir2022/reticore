@@ -60,4 +60,12 @@ jobs:
           awk -v v="$v" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md > notes.md
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --title "reticore ${GITHUB_REF_NAME#v}" --notes-file notes.md
+        run: |
+          # A release made by hand on GitHub already exists: add the files
+          # and the changelog notes to it instead of failing.
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+            gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* --title "reticore ${GITHUB_REF_NAME#v}" --notes-file notes.md
+          fi
