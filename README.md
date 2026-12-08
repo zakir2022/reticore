@@ -4,6 +4,8 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue)
 [![Docs](https://readthedocs.org/projects/reticore/badge/?version=latest)](https://reticore.readthedocs.io)
+[![PyPI](https://img.shields.io/pypi/v/reticore)](https://pypi.org/project/reticore/)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24965611.svg)](https://doi.org/10.5281/zenodo.24965611)
 
 **reticore** ("reticular core") is the shared core library for a family of
 computational tools on metal sites in covalent and metal-organic frameworks
@@ -74,9 +76,24 @@ for their own manuals.
 
 ## Citing
 
-If reticore helps your research, please cite it. GitHub's "Cite this
-repository" button gives APA and BibTeX from [CITATION.cff](CITATION.cff);
-each release also has a Zenodo DOI.
+If reticore helps your research, please cite it:
+
+> Zakir Ullah. *reticore: shared core library for reticular-framework
+> catalysis tools*. Zenodo. https://doi.org/10.5281/zenodo.24965611
+
+```bibtex
+@software{reticore,
+  author    = {Ullah, Zakir},
+  title     = {reticore: shared core library for reticular-framework catalysis tools},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.24965611},
+  url       = {https://doi.org/10.5281/zenodo.24965611}
+}
+```
+
+This DOI always points to the latest version; each release also has its own
+DOI on Zenodo. GitHub's "Cite this repository" button gives the same from
+[CITATION.cff](CITATION.cff).
 
 ## Contributing
 
