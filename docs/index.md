@@ -30,6 +30,7 @@ guide/thermochemistry
 guide/clusters
 guide/jobs
 guide/interfaces
+guide/ml
 ```
 
 ```{toctree}

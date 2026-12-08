@@ -67,6 +67,22 @@ def _cmd_collect(args) -> int:
     return 0
 
 
+def _cmd_ml_dataset(args) -> int:
+    from .ml.data import collect, write_dataset
+
+    hold = {}
+    for item in args.hold_out or []:
+        key, _, vals = item.partition("=")
+        hold[key] = vals.split(",")
+    frames = collect(args.outputs, every=args.every, max_force=args.max_force)
+    man = write_dataset(
+        frames, args.output, valid=args.valid, test=args.test, hold_out=hold, seed=args.seed
+    )
+    for name, s in man["sets"].items():
+        print(f"{name:5s} {s['n_frames']:6d} frames from {s['n_runs']:4d} runs  -> {s['file']}")
+    return 0 if frames else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="reticore", description=__doc__)
     p.add_argument("--version", action="version", version=f"reticore {__version__}")
@@ -95,6 +111,22 @@ def main(argv: list[str] | None = None) -> int:
     r = sub.add_parser("collect", help="parse all jobs of a bundle")
     r.add_argument("bundle")
     r.set_defaults(func=_cmd_collect)
+
+    d = sub.add_parser(
+        "ml-dataset",
+        help="training set (energies, forces) for ML potentials from GAMESS/VASP/QE outputs",
+    )
+    d.add_argument("outputs", nargs="+", help="output files or run directories")
+    d.add_argument("-o", "--output", default="ml_dataset")
+    d.add_argument("--every", type=int, default=1, help="keep every n-th ionic step")
+    d.add_argument("--max-force", type=float, default=50.0, help="drop frames above (eV/A)")
+    d.add_argument("--valid", type=float, default=0.1)
+    d.add_argument("--test", type=float, default=0.1)
+    d.add_argument(
+        "--hold-out", action="append", metavar="KEY=V1,V2", help="e.g. metal=Mn (repeatable)"
+    )
+    d.add_argument("--seed", type=int, default=0)
+    d.set_defaults(func=_cmd_ml_dataset)
 
     args = p.parse_args(argv)
     return args.func(args)

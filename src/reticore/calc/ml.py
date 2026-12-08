@@ -21,19 +21,14 @@ from ..geometry import mic_vectors
 def get_calculator(name: str, **kwargs):
     """Return an ASE calculator by short name.
 
-    ``"mace-mp"`` (needs ``mace-torch``), ``"emt"`` (tests only), or pass any
-    ASE calculator directly to :func:`relax` instead.
+    Kept for compatibility: this is :func:`reticore.ml.potentials.get_calculator`,
+    which knows ``"mace-mp"``, ``"mace:<model file>"``, ``"orb"``,
+    ``"mattersim"``, ``"sevennet"``, ``"uma"`` and ``"emt"``. Or pass any ASE
+    calculator directly to :func:`relax` instead.
     """
-    name = name.lower()
-    if name in {"mace", "mace-mp", "mace_mp"}:
-        from mace.calculators import mace_mp
+    from ..ml.potentials import get_calculator as _get
 
-        return mace_mp(**({"model": "medium", "dispersion": True} | kwargs))
-    if name == "emt":
-        from ase.calculators.emt import EMT
-
-        return EMT()
-    raise ValueError(f"Unknown calculator {name!r}; pass an ASE calculator object instead")
+    return _get(name, **kwargs)
 
 
 @dataclass
