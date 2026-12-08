@@ -48,7 +48,7 @@ reticore = "reticore.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/zakir2022/reticore"
-Documentation = "https://reticore.readthedocs.io"
+Documentation = "https://github.com/zakir2022/reticore/tree/main/docs"
 Issues = "https://github.com/zakir2022/reticore/issues"
 Changelog = "https://github.com/zakir2022/reticore/blob/main/CHANGELOG.md"
 
