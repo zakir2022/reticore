@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-08
+
 ### Added
 - `reticore.ml.potentials`: one registry of ML interatomic potentials
   (`mace-mp`, `mace:<model file>`, `orb`, `mattersim`, `sevennet`, `uma`,
