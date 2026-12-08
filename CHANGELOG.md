@@ -7,11 +7,24 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- `reticore.ml.potentials`: one registry of ML interatomic potentials
+  (`mace-mp`, `mace:<model file>`, `orb`, `mattersim`, `sevennet`, `uma`,
+  `emt`) with licences, `available()` and `register()` for new models, so the
+  tools stop keeping their own `get_calculator`. Optional extras `orb`,
+  `mattersim`, `sevennet` and `uma`.
+- `reticore.ml.data`: labelled training sets for fine-tuning ML potentials.
+  Reads every gradient step of GAMESS-US optimisations (with charge and
+  multiplicity), VASP and Quantum ESPRESSO runs and labelled extended XYZ;
+  `split` keeps the steps of one run together and can hold out whole metals;
+  `write_dataset` writes `train/valid/test.extxyz` and a manifest with hashes.
+- `reticore ml-dataset` command.
 - Release tooling: a tag-triggered `Release` workflow (version checks, wheel
   tests, PyPI trusted publishing, GitHub release from the changelog),
   `scripts/check_release.py`, `RELEASING.md` and issue templates.
 
 ### Changed
+- `calc.ml.get_calculator` now uses the shared registry; same names and
+  defaults, plus the new models.
 - README, manual and package metadata cover the QuantumATK and GAMESS-US back
   ends; documentation links point to Read the Docs; `CITATION.cff` matches the
   package version.

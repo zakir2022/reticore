@@ -18,6 +18,9 @@
    reticore.calc.writers
    reticore.calc.parsers
    reticore.calc.ml
+   reticore.ml
+   reticore.ml.potentials
+   reticore.ml.data
    reticore.cluster
    reticore.molcalc
    reticore.jobs

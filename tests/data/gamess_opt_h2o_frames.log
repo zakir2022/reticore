@@ -1,0 +1,71 @@
+          ******************************************************
+          *         GAMESS VERSION = 30 JUN 2023 (R2)          *
+          ******************************************************
+ INPUT CARD> $CONTRL SCFTYP=RHF RUNTYP=OPTIMIZE DFTTYP=B3LYP ICHARG=0 MULT=1 $END
+     MULT  =       1     ICHARG=       0     NZVAR =       0     COORD =UNIQUE
+
+ BEGINNING GEOMETRY SEARCH POINT NSERCH=   0 ...
+
+ COORDINATES OF ALL ATOMS ARE (ANGS)
+   ATOM   CHARGE       X              Y              Z
+ ------------------------------------------------------------
+ O           8.0   0.0000000000   0.0000000000   0.1200000000
+ H           1.0   0.0000000000   0.7600000000  -0.4800000000
+ H           1.0   0.0000000000  -0.7600000000  -0.4800000000
+
+ FINAL R-B3LYP ENERGY IS      -76.4012345678 AFTER  12 ITERATIONS
+
+          ----------------------
+          GRADIENT OF THE ENERGY
+          ----------------------
+
+          NSERCH=  0     ENERGY=     -76.4012346
+                                 -----------------------
+                                 GRADIENT (HARTREE/BOHR)
+                                 -----------------------
+        ATOM     ZNUC       DE/DX         DE/DY         DE/DZ
+ --------------------------------------------------------------
+    1  O            8.0     0.0000000     0.0000000     0.0200000
+    2  H            1.0     0.0000000     0.0150000    -0.0100000
+    3  H            1.0     0.0000000    -0.0150000    -0.0100000
+
+          MAXIMUM GRADIENT = 0.0200000    RMS GRADIENT = 0.0100000
+
+ NSERCH:   0  E=      -76.4012345678  GRAD. MAX=  0.0200000  R.M.S.=  0.0100000
+
+ BEGINNING GEOMETRY SEARCH POINT NSERCH=   1 ...
+
+ COORDINATES OF ALL ATOMS ARE (ANGS)
+   ATOM   CHARGE       X              Y              Z
+ ------------------------------------------------------------
+ O           8.0   0.0000000000   0.0000000000   0.1173000000
+ H           1.0   0.0000000000   0.7572000000  -0.4692000000
+ H           1.0   0.0000000000  -0.7572000000  -0.4692000000
+
+ FINAL R-B3LYP ENERGY IS      -76.4100000000 AFTER   6 ITERATIONS
+
+          ----------------------
+          GRADIENT OF THE ENERGY
+          ----------------------
+
+          NSERCH=  1     ENERGY=     -76.4100000
+                                 -----------------------
+                                 GRADIENT (HARTREE/BOHR)
+                                 -----------------------
+        ATOM     ZNUC       DE/DX         DE/DY         DE/DZ
+ --------------------------------------------------------------
+    1  O            8.0     0.0000000     0.0000000     0.0000100
+    2  H            1.0     0.0000000     0.0000050    -0.0000050
+    3  H            1.0     0.0000000    -0.0000050    -0.0000050
+
+ NSERCH:   1  E=      -76.4100000000  GRAD. MAX=  0.0000100  R.M.S.=  0.0000060
+
+          ***** EQUILIBRIUM GEOMETRY LOCATED *****
+ COORDINATES OF ALL ATOMS ARE (ANGS)
+   ATOM   CHARGE       X              Y              Z
+ ------------------------------------------------------------
+ O           8.0   0.0000000000   0.0000000000   0.1173000000
+ H           1.0   0.0000000000   0.7572000000  -0.4692000000
+ H           1.0   0.0000000000  -0.7572000000  -0.4692000000
+
+ EXECUTION OF GAMESS TERMINATED NORMALLY
