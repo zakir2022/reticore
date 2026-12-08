@@ -40,7 +40,8 @@ itself, so none of these is needed to install or test it:
 | VASP | periodic DFT | supply your own POTCARs |
 | Quantum ESPRESSO (pw.x) | periodic DFT | supply pseudopotentials |
 | CP2K | periodic DFT (GPW) | `BASIS_MOLOPT`, `GTH_POTENTIALS`, `dftd3.dat` from the CP2K data directory |
-| ORCA, Gaussian | cluster DFT and TD-DFT | |
+| ORCA, Gaussian, GAMESS-US | cluster DFT and TD-DFT | GAMESS def2 basis sets ship with reticore |
+| QuantumATK | periodic DFT (LCAO or plane waves) | jobs run with `atkpython` |
 
 ## Checking the install
 

@@ -24,7 +24,7 @@ is always one connected piece, even across cell boundaries.
 {func}`~reticore.cluster.grow` returns fragments of increasing size for a
 convergence test of any property against fragment size.
 
-## ORCA and Gaussian
+## ORCA, Gaussian and GAMESS
 
 {func}`~reticore.molcalc.write_orca` and {func}`~reticore.molcalc.write_gaussian`
 write single-point, optimisation or TD-DFT inputs. Open shells switch to
@@ -35,3 +35,11 @@ electron count raises an error before anything is written.
 return the final energy (eV), convergence and the excited states with
 energies, oscillator strengths (length gauge) and orbital transitions.
 {func}`~reticore.molcalc.spectrum` broadens them into a UV-vis curve.
+
+{func}`~reticore.molcalc.write_gamess` writes GAMESS-US inputs with the
+def2-SVP or def2-TZVP basis written in line (H-Kr, shipped with reticore),
+D3(BJ), PCM solvation (metals get explicit cavity radii), TD-DFT and
+optimisations in delocalised coordinates.
+{func}`~reticore.molcalc.read_gamess` and
+{func}`~reticore.molcalc.read_gamess_geometry` read energies, excited states
+and the final geometry.
