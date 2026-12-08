@@ -24,6 +24,7 @@
    reticore.ml.uncertainty
    reticore.ml.tabular
    reticore.ml.active
+   reticore.ml.finetune
    reticore.cluster
    reticore.molcalc
    reticore.jobs

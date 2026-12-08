@@ -223,12 +223,20 @@ class GPRegressor(_Base):
         kernel = ConstantKernel(1.0, (1e-3, 1e3)) * Matern(
             length_scale=np.ones(X.shape[1]), length_scale_bounds=(1e-2, 1e3), nu=self.nu
         ) + WhiteKernel(1e-2, (1e-6, 1.0))
-        self.model = GaussianProcessRegressor(
-            kernel=kernel,
-            alpha=1e-8 / (w / w.mean()),
-            n_restarts_optimizer=self.n_restarts,
-            random_state=self.seed,
-        ).fit(Xs, ys)
+        import warnings
+
+        from sklearn.exceptions import ConvergenceWarning
+
+        with warnings.catch_warnings():
+            # hyperparameters at a bound are normal with automatic relevance:
+            # an irrelevant descriptor gets the largest length scale
+            warnings.simplefilter("ignore", ConvergenceWarning)
+            self.model = GaussianProcessRegressor(
+                kernel=kernel,
+                alpha=1e-8 / (w / w.mean()),
+                n_restarts_optimizer=self.n_restarts,
+                random_state=self.seed,
+            ).fit(Xs, ys)
 
     def _predict(self, X):
         m, s = self.model.predict((X - self._xm) / self._xs, return_std=True)

@@ -29,6 +29,11 @@ All notable changes to this project are documented here. The format follows
 - `reticore.ml.active`: acquisition functions (uncertainty, UCB, expected
   improvement, greedy) and `select`, which picks a diverse batch of next DFT
   runs under a core-hour budget.
+- `reticore.ml.finetune`: `write_finetune_bundle` writes MACE fine-tuning
+  jobs (multihead replay of MACE-MP-0 by default, one model per seed for a
+  committee) in the `reticore.jobs` bundle layout; `find_models` lists the
+  trained models; `evaluate` reports energy and force errors and the
+  calibration of a committee's spread.
 - Release tooling: a tag-triggered `Release` workflow (version checks, wheel
   tests, PyPI trusted publishing, GitHub release from the changelog),
   `scripts/check_release.py`, `RELEASING.md` and issue templates.
