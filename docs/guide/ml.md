@@ -61,6 +61,32 @@ Molecular (cluster) and periodic data have different energy references.
 Fine-tune on one kind at a time, or give them different `config_type` values
 and per-head reference energies.
 
+## Fine-tuning on the server
+
+```python
+from reticore.ml.finetune import FinetuneConfig, write_finetune_bundle
+
+write_finetune_bundle("ml_dataset", "ft_bundle", FinetuneConfig(device="cuda"),
+                      seeds=(0, 1, 2), scheduler="~/.config/reticore/server.toml")
+```
+
+Copy `ft_bundle` to the server and run `sbatch submit.sh`. Each seed trains
+one model with `python -m mace.cli.run_train`; by default it is multihead
+replay fine-tuning of MACE-MP-0 medium, which keeps a replay sample of the
+original training data so the model does not forget general chemistry. Set
+`E0s` to your own isolated-atom energies when your functional or reference
+differs from the foundation model's (always for molecular cluster data).
+`extra={...}` passes any other `run_train` option. Back home:
+
+```python
+from reticore.ml.finetune import evaluate, find_models
+from reticore.ml.uncertainty import committee_from_files
+from ase.io import read
+
+calc = committee_from_files(find_models("ft_bundle"))
+evaluate(calc, read("ml_dataset/test.extxyz", ":"))   # errors + spread calibration
+```
+
 ## Uncertainty
 
 A committee of 3 to 5 fine-tuned models (different seeds) tells you when a
