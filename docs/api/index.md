@@ -21,6 +21,9 @@
    reticore.ml
    reticore.ml.potentials
    reticore.ml.data
+   reticore.ml.uncertainty
+   reticore.ml.tabular
+   reticore.ml.active
    reticore.cluster
    reticore.molcalc
    reticore.jobs

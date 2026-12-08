@@ -60,3 +60,54 @@ write_dataset(frames, "ml_dataset", valid=0.1, test=0.1, hold_out={"metal": ["Mn
 Molecular (cluster) and periodic data have different energy references.
 Fine-tune on one kind at a time, or give them different `config_type` values
 and per-head reference energies.
+
+## Uncertainty
+
+A committee of 3 to 5 fine-tuned models (different seeds) tells you when a
+structure is outside what the models learned:
+
+```python
+from reticore.ml import Committee, flag_uncertain
+from reticore.ml.uncertainty import committee_from_files
+
+calc = committee_from_files(["ft_s0.model", "ft_s1.model", "ft_s2.model"])
+atoms.calc = calc
+atoms.get_potential_energy()
+calc.results["energy_std"], calc.results["max_force_std"]
+send_to_dft = flag_uncertain(structures, calc, max_force_std=0.1)
+```
+
+`calibrate(y_true, y_pred, y_std)` checks a spread against real errors on a
+test set: it returns the factor that makes the spread a calibrated standard
+deviation, the coverage at one and two sigma, and how well the spread ranks
+the bad predictions.
+
+## Property models
+
+```python
+from reticore.ml.tabular import EnsembleRegressor, GPRegressor, conformal_scale
+
+model = GPRegressor(target="dG_COOH").fit(X_train, y_train)   # tens to hundreds of points
+model = EnsembleRegressor(target="band_gap").fit(X, y)          # thousands of points
+mean, std = model.predict(X_new)
+cv = model.cross_validate(X, y, groups=framework_ids)            # metrics + calibration
+q = conformal_scale(model, X_cal, y_cal, coverage=0.9)          # mean ± q*std covers 90 %
+```
+
+For a correction to a cheap method (Δ-learning), fit on the difference, for
+example TD-DFT minus sTDA excitation energies, and add the prediction back.
+
+## Choosing the next DFT runs
+
+```python
+from reticore.ml import select
+
+pick = select(mean, std, n=20, strategy="ei", goal="min",
+              X=features, X_train=features_done, cost=core_hours, budget=5000)
+pick.indices   # candidates to bundle and run next
+```
+
+Strategies: `uncertainty` (improve the model), `ucb` and `ei` (find the best
+candidates while learning), `greedy` (final check of the best predictions).
+With features, each batch is spread out so it does not spend the budget on
+near duplicates.

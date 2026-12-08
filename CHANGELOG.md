@@ -18,6 +18,17 @@ All notable changes to this project are documented here. The format follows
   `split` keeps the steps of one run together and can hold out whole metals;
   `write_dataset` writes `train/valid/test.extxyz` and a manifest with hashes.
 - `reticore ml-dataset` command.
+- `reticore.ml.uncertainty`: `Committee` calculator (mean of several models,
+  with energy and per-atom force spread), `flag_uncertain`, and `calibrate`
+  (scale factor, coverage, rank correlation of spread with error).
+- `reticore.ml.tabular`: `EnsembleRegressor` (a bootstrap tree
+  ensemble, for any property) and `GPRegressor` (Gaussian process for small
+  data), both with mean and standard deviation, fine-tuning, group-aware
+  cross-validation and save/load; `conformal_scale` for intervals with a set
+  coverage. New extra `ml` (scikit-learn, joblib).
+- `reticore.ml.active`: acquisition functions (uncertainty, UCB, expected
+  improvement, greedy) and `select`, which picks a diverse batch of next DFT
+  runs under a core-hour budget.
 - Release tooling: a tag-triggered `Release` workflow (version checks, wheel
   tests, PyPI trusted publishing, GitHub release from the changelog),
   `scripts/check_release.py`, `RELEASING.md` and issue templates.
