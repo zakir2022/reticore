@@ -3,7 +3,7 @@
 [![CI](https://github.com/zakir2022/reticore/actions/workflows/ci.yml/badge.svg)](https://github.com/zakir2022/reticore/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue)
-[![Docs](https://readthedocs.org/projects/reticore/badge/?version=latest)](https://reticore.readthedocs.io)
+[![Docs](https://img.shields.io/badge/docs-manual-blue)](docs/index.md)
 [![PyPI](https://img.shields.io/pypi/v/reticore)](https://pypi.org/project/reticore/)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24965611.svg)](https://doi.org/10.5281/zenodo.24965611)
 
@@ -43,7 +43,7 @@ pip install -e ".[dev]"
 pytest -q
 ```
 
-See the [installation guide](https://reticore.readthedocs.io/en/latest/installation.html).
+See the [installation guide](docs/installation.md).
 
 ## Thirty-second example
 
@@ -61,8 +61,7 @@ frag = carve(m.atoms, m.metal_index, shells=2)             # capped cluster for 
 
 ## Documentation
 
-The user manual is at **https://reticore.readthedocs.io** (sources in
-[`docs/`](docs/)): installation, a ten-minute
+The user manual is in [`docs/`](docs/index.md): [installation](docs/installation.md), a ten-minute
 quickstart, a user guide per module, four tutorials that run on a laptop,
 the API reference, the command line and a FAQ. Build it with
 
