@@ -1,5 +1,14 @@
 # Sites, metals, adsorbates and spin
 
+| Site found in free-base porphine | Co placed, OH added |
+|:---:|:---:|
+| ![The N4 pocket of porphine, marked in orange](../figures/porphine-n4-site.png) | ![Cobalt in the pocket with an OH adsorbate](../figures/co-porphyrin-oh.png) |
+
+*Left: `find_sites` finds the N4 pocket (orange marker). Right: after
+`place_metal` (Co, pocket N-H removed) and `add_adsorbate` (OH). Pictures
+from [Reticore Studio](https://github.com/zakir2022/reticore-studio), which
+runs these same functions.*
+
 ## Site detection
 
 {func}`reticore.sites.find_sites` runs three finders, all with

@@ -80,6 +80,10 @@ The user manual lives in the [`docs/`](docs/) folder:
   [4. free-energy diagram](docs/tutorials/04-free-energy-diagram.md)
 - [API reference](docs/api/index.md), [command line](docs/cli.md), [FAQ](docs/faq.md)
 
+Prefer point-and-click? [Reticore Studio](https://github.com/zakir2022/reticore-studio)
+is a desktop app built on reticore, with a
+[step-by-step user guide](https://github.com/zakir2022/reticore-studio/blob/main/docs/user-guide.md).
+
 To build the HTML manual locally:
 
 ```bash

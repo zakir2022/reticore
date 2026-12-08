@@ -4,6 +4,11 @@
 (2004): the proton-electron pair has chemical potential
 $\mu(\mathrm{H^+} + e^-) = \tfrac12 G(\mathrm{H_2}) - eU - k_BT\ln 10\,\mathrm{pH}$.
 
+![A CO2RR free-energy diagram drawn with plot_diagram](../figures/co2rr.png)
+
+*A CO2-to-CO diagram at 0 V and at the limiting potential, from
+[Tutorial 4](../tutorials/04-free-energy-diagram.md).*
+
 ## Pathways
 
 A {class}`~reticore.reactions.Pathway` is a list of states with cumulative

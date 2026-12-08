@@ -25,5 +25,9 @@ ax.legend()
 ax.figure.savefig("co2rr.png", dpi=200, bbox_inches="tight")
 ```
 
+The saved `co2rr.png`:
+
+![CO2-to-CO free-energy diagram at 0 V and at the limiting potential](../figures/co2rr.png)
+
 Gas-phase molecules need ZPE + Cp dT - TS from
 {func}`~reticore.che.ideal_gas_correction`, with 0.035 bar for H2O.
