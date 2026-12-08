@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Release tooling: a tag-triggered `Release` workflow (version checks, wheel
+  tests, PyPI trusted publishing, GitHub release from the changelog),
+  `scripts/check_release.py`, `RELEASING.md` and issue templates.
+
+### Changed
+- README, manual and package metadata cover the QuantumATK and GAMESS-US back
+  ends; documentation links point to Read the Docs; `CITATION.cff` matches the
+  package version.
+
 ### Fixed
 - `molcalc.write_gamess` with a solvent now gives metal atoms explicit PCM
   radii (`$PCMCAV RIN`); GAMESS's default VANDW table has none for transition

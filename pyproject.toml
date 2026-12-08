@@ -22,6 +22,7 @@ classifiers = [
   "Topic :: Scientific/Engineering :: Chemistry",
   "Topic :: Scientific/Engineering :: Physics",
   "Intended Audience :: Science/Research",
+  "Operating System :: OS Independent",
 ]
 dependencies = [
   "ase>=3.23",
@@ -42,7 +43,7 @@ reticore = "reticore.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/zakir2022/reticore"
-Documentation = "https://github.com/zakir2022/reticore/tree/main/docs"
+Documentation = "https://reticore.readthedocs.io"
 Issues = "https://github.com/zakir2022/reticore/issues"
 Changelog = "https://github.com/zakir2022/reticore/blob/main/CHANGELOG.md"
 
