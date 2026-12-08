@@ -32,6 +32,9 @@ intersphinx_mapping = {
 }
 source_suffix = {".md": "markdown", ".rst": "restructuredtext"}
 exclude_patterns = ["_build", "manual-template"]
+# contents.md holds the toctree, so index.md can stay plain Markdown that
+# also reads well on GitHub.
+root_doc = "contents"
 
 html_theme = "furo" if __import__("importlib").util.find_spec("furo") else "alabaster"
 html_title = f"reticore {version}"

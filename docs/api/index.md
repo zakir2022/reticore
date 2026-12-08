@@ -1,5 +1,9 @@
 # API reference
 
+The HTML manual expands this page into the full API documentation, built
+from the docstrings. On GitHub you see only the module list below; the
+docstrings themselves are in [`src/reticore`](https://github.com/zakir2022/reticore/tree/main/src/reticore).
+
 ```{eval-rst}
 .. autosummary::
    :toctree: generated

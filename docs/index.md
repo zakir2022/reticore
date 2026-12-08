@@ -1,6 +1,7 @@
 # reticore
 
-**reticore** ("reticular core") is a small, MIT-licensed Python library with the
+**reticore** ("reticular core") is a small, free and open-source Python library
+(released under the MIT License, a permissive software licence) with the
 building blocks that framework-catalysis tools share: reading and checking
 structures, finding metal anchoring sites, placing metals and adsorbates,
 enumerating spin states, writing VASP, Quantum ESPRESSO, CP2K, ORCA and
@@ -11,44 +12,32 @@ many jobs for a cluster.
 It is a library, not an application: tools built on top of it supply the
 science-specific workflow and reuse everything here.
 
-```{toctree}
-:maxdepth: 2
-:caption: Getting started
+## Getting started
 
-installation
-quickstart
-```
+- [Installation](installation.md)
+- [Ten-minute quickstart](quickstart.md)
 
-```{toctree}
-:maxdepth: 2
-:caption: User guide
+## User guide
 
-guide/structures
-guide/sites
-guide/dft
-guide/thermochemistry
-guide/clusters
-guide/jobs
-guide/interfaces
-guide/ml
-```
+- [Structures, validation and provenance](guide/structures.md)
+- [Sites, metals, adsorbates and spin](guide/sites.md)
+- [Periodic DFT inputs, parsing and ML relaxation](guide/dft.md)
+- [Thermochemistry (computational hydrogen electrode)](guide/thermochemistry.md)
+- [Clusters and molecular codes](guide/clusters.md)
+- [Bundling jobs for a cluster](guide/jobs.md)
+- [2D interfaces (coincidence lattices)](guide/interfaces.md)
+- [Machine learning](guide/ml.md)
 
-```{toctree}
-:maxdepth: 1
-:caption: Tutorials
+## Tutorials
 
-tutorials/01-site-to-inputs
-tutorials/02-cluster-convergence
-tutorials/03-bundle-and-collect
-tutorials/04-free-energy-diagram
-```
+- [Tutorial 1: from a framework to spin-resolved DFT inputs](tutorials/01-site-to-inputs.md)
+- [Tutorial 2: carving clusters and testing size convergence](tutorials/02-cluster-convergence.md)
+- [Tutorial 3: bundle jobs for a cluster and collect the results](tutorials/03-bundle-and-collect.md)
+- [Tutorial 4: free-energy diagrams and limiting potentials](tutorials/04-free-energy-diagram.md)
 
-```{toctree}
-:maxdepth: 1
-:caption: Reference
+## Reference
 
-api/index
-cli
-faq
-changelog
-```
+- [API reference](api/index.md)
+- [Command line](cli.md)
+- [FAQ](faq.md)
+- [Changelog](changelog.md)

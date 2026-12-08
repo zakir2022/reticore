@@ -118,4 +118,5 @@ Bug reports, questions and pull requests are welcome; see
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+reticore is free and open-source software, released under the MIT License
+(a permissive software licence; it is not affiliated with MIT). See [LICENSE](LICENSE).

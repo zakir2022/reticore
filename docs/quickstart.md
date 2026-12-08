@@ -80,4 +80,4 @@ print(r["U_L"], r["potential_determining_step"])
 ```
 
 The numbers above are placeholders. Use your own gas-phase free energies
-and add ZPE - TS corrections (see {doc}`guide/thermochemistry`).
+and add ZPE - TS corrections (see the [thermochemistry guide](guide/thermochemistry.md)).
